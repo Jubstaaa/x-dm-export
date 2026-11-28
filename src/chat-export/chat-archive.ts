@@ -45,7 +45,7 @@ export async function buildArchive(
         onProgress?.({ current: index + 1, total: chats.length })
         const folder = isSingle
             ? ''
-            : `${toSlug(chat.name)}-${chat.id.replace(/\D/g, '').slice(-6)}/`
+            : `${toSlug(chat.name)}-${chat.id.replaceAll(/\D/g, '').slice(-6)}/`
         await addChatFiles(files, db, chat, folder, includeMedia)
     }
 
