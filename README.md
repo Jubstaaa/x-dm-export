@@ -1,32 +1,16 @@
-<div align="center">
+# DM Export for X
+
+Chrome extension that exports your X (Twitter) DMs, including the new end-to-end encrypted chats, in one click.
+
+X moved DMs to encrypted Chat and left no way to save them. DM Export for X reads the chats your browser already decrypted and turns them into files you keep: a readable HTML page, JSON and plain text, with photos and videos.
 
 <img src="public/icon-128.png" width="96" height="96" alt="DM Export for X" />
 
-# DM Export for X
-
-**Export your X (Twitter) DMs, including the new end-to-end encrypted chats, in one click.**
-
-<sub>X moved DMs to encrypted Chat and left no way to save them. DM Export for X reads the chats your browser already decrypted and turns them into files you keep: a readable HTML page, JSON and plain text, with photos and videos.</sub>
-
-<p>
-  <a href="https://chromewebstore.google.com/detail/nlchikgekgmcjmhoikpbcgajohddddfa"><img alt="Chrome Web Store" src="https://img.shields.io/chrome-web-store/v/nlchikgekgmcjmhoikpbcgajohddddfa?label=Chrome%20Web%20Store&logo=googlechrome&logoColor=white&color=1d9bf0"></a>
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-1d9bf0"></a>
-  <a href="https://github.com/Jubstaaa/x-dm-export/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/Jubstaaa/x-dm-export?color=1d9bf0"></a>
-</p>
-
-<p>
-  <a href="https://chromewebstore.google.com/detail/nlchikgekgmcjmhoikpbcgajohddddfa"><img alt="Add to Chrome — it's free" src="https://img.shields.io/badge/Add%20to%20Chrome-it's%20free-1d9bf0?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
-</p>
-
-</div>
+[**Add to Chrome, it's free**](https://chromewebstore.google.com/detail/nlchikgekgmcjmhoikpbcgajohddddfa) · [MIT license](LICENSE) · [Stars](https://github.com/Jubstaaa/x-dm-export/stargazers)
 
 <p align="center">
   <img src="store/screenshot-hero-1280x800.png" alt="DM Export for X" />
 </p>
-
----
-
-## What it does
 
 DM Export for X is a Chrome extension that saves your X chats to your computer. Open a conversation and click the download button next to the call buttons, or select any number of chats from the toolbar and export them all at once.
 
@@ -57,28 +41,7 @@ Built for anyone who doesn't want years of conversations to live only inside X: 
   <img src="store/screenshot-export-1280x800.png" alt="Exported chat.html open in the browser, showing the conversation as chat bubbles" width="900" />
 </p>
 
-## Opening your export
-
-The export is a zip file saved wherever your browser saves downloads, usually the Downloads folder (press `Ctrl+J`, or `⌘⇧J` on Mac, to see it), named `x-chat-<name>-<date>.zip` for one chat or `x-chats-<date>.zip` for several. Unzip it first, then open `chat.html` in your browser (in a multi-chat export, each chat has its own folder with its own `chat.html`). Opening `chat.html` straight from inside the zip leaves the media behind.
-
-To save a chat as PDF or paper, open `chat.html` and press `Ctrl+P` (`⌘P` on Mac). Every page of the chat prints, with the same bubbles as on screen.
-
-## How it works
-
-X's encrypted chats are decrypted inside your browser, so tools that read X's network traffic only ever see ciphertext. But X's web app keeps a local SQLite database of your chats in the browser's Origin Private File System:
-
-```
-backups/chat_<your user id>.db               decrypted messages, users, reactions
-dm-files-<your user id>/decrypted-media-v2/  decrypted photos and videos
-```
-
-The extension's content script runs on `x.com`, opens that database with [sql.js](https://github.com/sql-js/sql.js), and builds the zip in the page with [fflate](https://github.com/101arrowz/fflate). It reads only the message, user, reaction and attachment tables. It never touches the tables X uses for encryption keys.
-
-The in-chat button is a clone of X's own call button, so it matches X exactly in light and dark mode.
-
-**Limitation:** an export contains what X has synced to this browser. For a chat's full history, open it on x.com and scroll up to the beginning first.
-
-## Install
+## Getting started
 
 ### From the Chrome Web Store
 
@@ -105,6 +68,29 @@ bun run build
 
 Then load the `dist/` folder as an unpacked extension.
 
+## Usage
+
+### Opening your export
+
+The export is a zip file saved wherever your browser saves downloads, usually the Downloads folder (press `Ctrl+J`, or `⌘⇧J` on Mac, to see it), named `x-chat-<name>-<date>.zip` for one chat or `x-chats-<date>.zip` for several. Unzip it first, then open `chat.html` in your browser (in a multi-chat export, each chat has its own folder with its own `chat.html`). Opening `chat.html` straight from inside the zip leaves the media behind.
+
+To save a chat as PDF or paper, open `chat.html` and press `Ctrl+P` (`⌘P` on Mac). Every page of the chat prints, with the same bubbles as on screen.
+
+## How it works
+
+X's encrypted chats are decrypted inside your browser, so tools that read X's network traffic only ever see ciphertext. But X's web app keeps a local SQLite database of your chats in the browser's Origin Private File System:
+
+```
+backups/chat_<your user id>.db               decrypted messages, users, reactions
+dm-files-<your user id>/decrypted-media-v2/  decrypted photos and videos
+```
+
+The extension's content script runs on `x.com`, opens that database with [sql.js](https://github.com/sql-js/sql.js), and builds the zip in the page with [fflate](https://github.com/101arrowz/fflate). It reads only the message, user, reaction and attachment tables. It never touches the tables X uses for encryption keys.
+
+The in-chat button is a clone of X's own call button, so it matches X exactly in light and dark mode.
+
+**Limitation:** an export contains what X has synced to this browser. For a chat's full history, open it on x.com and scroll up to the beginning first.
+
 ## Development
 
 ```bash
@@ -116,7 +102,7 @@ bun run lint
 bun run test       # Vitest: database mapping, renderers, zip layout, chat URL parsing
 ```
 
-## Tech stack
+### Built with
 
 | Layer        | Tools                                                            |
 | ------------ | ---------------------------------------------------------------- |
@@ -126,7 +112,7 @@ bun run test       # Vitest: database mapping, renderers, zip layout, chat URL p
 | Data         | sql.js (SQLite → WASM), cbor-x, fflate                           |
 | Browser APIs | Origin Private File System, `chrome.tabs`, `chrome.runtime`, MV3 |
 
-## Project structure
+### Project structure
 
 Folders follow the extension's surfaces: the popup, the content script on x.com, and the export engine
 both of them drive. Code lives next to its only user; props types and constants stay in their component.
@@ -175,14 +161,10 @@ DM Export for X does not collect, transmit, or store any data. Everything happen
 
 Not affiliated with or endorsed by X Corp. The extension reads data X stores in your own browser; if X changes that storage, it may need an update. Please [open an issue](https://github.com/Jubstaaa/x-dm-export/issues) if something breaks.
 
-## License
-
-MIT
-
----
-
-<div align="center">
+## Support
 
 If DM Export for X saved your chats, ⭐ this repo. It really helps.
 
-</div>
+## License
+
+[MIT](LICENSE)
