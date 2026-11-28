@@ -24,7 +24,7 @@ export interface FixtureData {
     users: FixtureUser[]
 }
 
-export interface FixtureEntry {
+interface FixtureEntry {
     attachment?: boolean
     chatId: string
     id: string
@@ -35,7 +35,7 @@ export interface FixtureEntry {
     type?: string
 }
 
-export interface FixtureUser {
+interface FixtureUser {
     contents?: unknown
     id: string
     nickname?: null | string

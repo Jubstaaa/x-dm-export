@@ -6,12 +6,6 @@ export interface ErrorResponse {
     error: string
 }
 
-export interface ExportChatsMessage {
-    chatIds: string[]
-    includeMedia: boolean
-    type: 'EXPORT_CHATS'
-}
-
 export interface ExportChatsResponse {
     fileName: string
 }
@@ -21,13 +15,19 @@ export interface ExportProgressMessage {
     type: 'EXPORT_PROGRESS'
 }
 
-export interface ListChatsMessage {
-    type: 'LIST_CHATS'
-}
-
 export interface ListChatsResponse {
     chats: ChatSummary[]
     owner: ChatUser
+}
+
+interface ExportChatsMessage {
+    chatIds: string[]
+    includeMedia: boolean
+    type: 'EXPORT_CHATS'
+}
+
+interface ListChatsMessage {
+    type: 'LIST_CHATS'
 }
 
 export function broadcastProgress(progress: ExportProgress): void {
