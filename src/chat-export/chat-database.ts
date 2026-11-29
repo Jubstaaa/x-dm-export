@@ -42,7 +42,61 @@ const storedProfile = z.union([
     profileFields,
 ])
 
+type GetUser = (id: string) => ChatUser
+
 type StoredProfile = z.infer<typeof storedProfile>
+
+function hasAllMessages(db: Database, messageIds: string[]): boolean {
+    if (!messageIds.length) return true
+    const [row] = queryAll(
+        db,
+        `SELECT COUNT(*) AS count FROM dm_entry
+         WHERE entry_id IN (${messageIds.map(() => '?').join(', ')})`,
+        messageIds
+    )
+    return Number(row?.count) === new Set(messageIds).size
+}
+
+function loadChatSummaries(
+    db: Database,
+    ownerId: string,
+    groupMembers: Map<string, string[]>,
+    getUser: GetUser
+): ChatSummary[] {
+    const owner = getUser(ownerId)
+    const memberIds = (chatId: string) => [
+        ...new Set(
+            groupMembers.get(chatId) ??
+                chatId.split(':').filter(id => /^\d+$/.test(id))
+        ),
+    ]
+
+    return queryAll(
+        db,
+        `SELECT e.conversation_id AS id, COUNT(*) AS message_count, MIN(e.timestamp) AS first_at,
+                MAX(e.timestamp) AS last_at, c.custom_title AS title
+         FROM dm_entry e LEFT JOIN dm_conversation c ON c.conversation_id = e.conversation_id
+         GROUP BY e.conversation_id
+         ORDER BY last_at DESC`
+    ).map(row => {
+        const id = String(row.id)
+        const participants = memberIds(id).map(getUser)
+        const others = participants.filter(user => user.id !== ownerId)
+        return {
+            firstAt: Number(row.first_at),
+            id,
+            isGroup: id.startsWith('g'),
+            lastAt: Number(row.last_at),
+            messageCount: Number(row.message_count),
+            name: String(
+                row.title ||
+                    others.map(user => user.name).join(', ') ||
+                    `@${owner.handle}`
+            ),
+            participants,
+        }
+    })
+}
 
 function loadGroupMembers(db: Database): Map<string, string[]> {
     const members = new Map<string, string[]>()
@@ -58,6 +112,55 @@ function loadGroupMembers(db: Database): Map<string, string[]> {
         ])
     }
     return members
+}
+
+function loadMessages(
+    db: Database,
+    chatId: string,
+    ownerId: string,
+    getUser: GetUser
+): ChatMessage[] {
+    const reactions = loadReactions(db, chatId, getUser)
+    return queryAll(
+        db,
+        `SELECT entry_id, sequence_number, timestamp, entry_type, CAST(sender_id AS TEXT) AS sender_id,
+                plain_text, has_attachment
+         FROM dm_entry WHERE conversation_id = ?
+         ORDER BY timestamp, sequence_number`,
+        [chatId]
+    ).map(row => ({
+        hasAttachment: Boolean(row.has_attachment),
+        id: String(row.entry_id),
+        isOwn: String(row.sender_id) === ownerId,
+        reactions: reactions.get(Number(row.sequence_number)) ?? [],
+        sender: getUser(String(row.sender_id)),
+        sentAt: Number(row.timestamp),
+        text: row.plain_text === null ? null : String(row.plain_text),
+        type: String(row.entry_type),
+    }))
+}
+
+function loadReactions(
+    db: Database,
+    chatId: string,
+    getUser: GetUser
+): Map<number, ChatReaction[]> {
+    const reactions = new Map<number, ChatReaction[]>()
+    const rows = queryAll(
+        db,
+        `SELECT entry_sequence_number AS seq, emoji, CAST(added_by_user AS TEXT) AS user_id
+         FROM dm_reaction WHERE conv_id = ? AND deleted = 0`,
+        [chatId]
+    )
+    for (const row of rows) {
+        const seq = Number(row.seq)
+        const reaction = {
+            by: getUser(String(row.user_id)).name,
+            emoji: String(row.emoji),
+        }
+        reactions.set(seq, [...(reactions.get(seq) ?? []), reaction])
+    }
+    return reactions
 }
 
 function loadUsers(db: Database): Map<string, ChatUser> {
@@ -104,102 +207,16 @@ export async function openChatDatabase(
     const users = loadUsers(db)
     const groupMembers = loadGroupMembers(db)
 
-    const getUser = (id: string): ChatUser =>
+    const getUser: GetUser = id =>
         users.get(id) ?? { avatarUrl: null, handle: id, id, name: id }
-    const owner = getUser(ownerId)
-
-    const memberIds = (chatId: string) => [
-        ...new Set(
-            groupMembers.get(chatId) ??
-                chatId.split(':').filter(id => /^\d+$/.test(id))
-        ),
-    ]
-
-    const listChats = (): ChatSummary[] =>
-        queryAll(
-            db,
-            `SELECT e.conversation_id AS id, COUNT(*) AS message_count, MIN(e.timestamp) AS first_at,
-                    MAX(e.timestamp) AS last_at, c.custom_title AS title
-             FROM dm_entry e LEFT JOIN dm_conversation c ON c.conversation_id = e.conversation_id
-             GROUP BY e.conversation_id
-             ORDER BY last_at DESC`
-        ).map(row => {
-            const id = String(row.id)
-            const participants = memberIds(id).map(getUser)
-            const others = participants.filter(user => user.id !== ownerId)
-            return {
-                firstAt: Number(row.first_at),
-                id,
-                isGroup: id.startsWith('g'),
-                lastAt: Number(row.last_at),
-                messageCount: Number(row.message_count),
-                name: String(
-                    row.title ||
-                        others.map(user => user.name).join(', ') ||
-                        `@${owner.handle}`
-                ),
-                participants,
-            }
-        })
-
-    const getReactions = (chatId: string): Map<number, ChatReaction[]> => {
-        const reactions = new Map<number, ChatReaction[]>()
-        const rows = queryAll(
-            db,
-            `SELECT entry_sequence_number AS seq, emoji, CAST(added_by_user AS TEXT) AS user_id
-             FROM dm_reaction WHERE conv_id = ? AND deleted = 0`,
-            [chatId]
-        )
-        for (const row of rows) {
-            const seq = Number(row.seq)
-            const reaction = {
-                by: getUser(String(row.user_id)).name,
-                emoji: String(row.emoji),
-            }
-            reactions.set(seq, [...(reactions.get(seq) ?? []), reaction])
-        }
-        return reactions
-    }
-
-    const getMessages = (chatId: string): ChatMessage[] => {
-        const reactions = getReactions(chatId)
-        return queryAll(
-            db,
-            `SELECT entry_id, sequence_number, timestamp, entry_type, CAST(sender_id AS TEXT) AS sender_id,
-                    plain_text, has_attachment
-             FROM dm_entry WHERE conversation_id = ?
-             ORDER BY timestamp, sequence_number`,
-            [chatId]
-        ).map(row => ({
-            hasAttachment: Boolean(row.has_attachment),
-            id: String(row.entry_id),
-            isOwn: String(row.sender_id) === ownerId,
-            reactions: reactions.get(Number(row.sequence_number)) ?? [],
-            sender: getUser(String(row.sender_id)),
-            sentAt: Number(row.timestamp),
-            text: row.plain_text === null ? null : String(row.plain_text),
-            type: String(row.entry_type),
-        }))
-    }
-
-    const hasMessages = (messageIds: string[]): boolean => {
-        if (!messageIds.length) return true
-        const [row] = queryAll(
-            db,
-            `SELECT COUNT(*) AS count FROM dm_entry
-             WHERE entry_id IN (${messageIds.map(() => '?').join(', ')})`,
-            messageIds
-        )
-        return Number(row?.count) === new Set(messageIds).size
-    }
 
     return {
         close: () => {
             db.close()
         },
-        getMessages,
-        hasMessages,
-        listChats,
-        owner,
+        getMessages: chatId => loadMessages(db, chatId, ownerId, getUser),
+        hasMessages: messageIds => hasAllMessages(db, messageIds),
+        listChats: () => loadChatSummaries(db, ownerId, groupMembers, getUser),
+        owner: getUser(ownerId),
     }
 }
