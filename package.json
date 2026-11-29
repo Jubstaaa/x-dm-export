@@ -1,35 +1,31 @@
 {
     "name": "x-dm-export",
     "version": "0.1.7",
-    "license": "MIT",
+    "private": true,
     "repository": {
         "type": "git",
         "url": "git+https://github.com/Jubstaaa/x-dm-export.git"
     },
-    "packageManager": "bun@1.4.4",
-    "private": true,
-    "engines": {
-        "node": ">=26"
-    },
+    "license": "MIT",
     "type": "module",
     "scripts": {
-        "dev": "vite",
+        "audit": "bun audit --audit-level=high",
         "build": "tsc -b && vite build",
-        "typecheck": "tsc -b --noEmit",
+        "depcruise": "depcruise src scripts --config .dependency-cruiser.ts",
+        "dev": "vite",
+        "format": "prettier . --write",
+        "format:check": "prettier . --check",
+        "jscpd": "jscpd",
+        "knip": "knip",
         "lint": "eslint .",
         "test": "vitest run",
         "test:coverage": "vitest run --coverage",
-        "format": "prettier . --write",
-        "format:check": "prettier . --check",
-        "audit": "bun audit --audit-level=high",
-        "knip": "knip",
-        "jscpd": "jscpd",
-        "depcruise": "depcruise src scripts --config .dependency-cruiser.ts"
+        "typecheck": "tsc -b --noEmit"
     },
     "dependencies": {
         "cbor-x": "^1.6.9",
         "class-variance-authority": "^0.7.1",
-        "cn": "^0.5.2",
+        "clsx": "^2.1.1",
         "fflate": "^0.8.3",
         "file-type": "^22.3.0",
         "lucide-react": "^1.76.0",
@@ -38,6 +34,7 @@
         "react-dom": "^19.3.1",
         "slugify": "^1.6.9",
         "sql.js": "^1.17.0",
+        "tailwind-merge": "^3.7.1",
         "zod": "^4.6.7"
     },
     "devDependencies": {
@@ -71,5 +68,9 @@
         "typescript": "npm:@typescript/typescript6@^6.0.2",
         "vite": "^8.3.8",
         "vitest": "^5.1.1"
+    },
+    "packageManager": "bun@1.4.4",
+    "engines": {
+        "node": ">=26"
     }
 }
