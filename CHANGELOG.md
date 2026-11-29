@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8](https://github.com/Jubstaaa/x-dm-export/compare/v0.1.7...v0.1.8) (2026-11-29)
+
+
+### Bug Fixes
+
+* fail the export when the backup wait ends without the visible messages ([#67](https://github.com/Jubstaaa/x-dm-export/issues/67)) ([3590496](https://github.com/Jubstaaa/x-dm-export/commit/3590496bab64ede28f1dfc1fc9c7dda8a161333f))
+
 ## [0.1.7](https://github.com/Jubstaaa/x-dm-export/compare/v0.1.6...v0.1.7) (2026-11-28)
 
 
