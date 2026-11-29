@@ -25,6 +25,9 @@ const X_SAVE_EVENT = 'xchat_database_backup_event'
 const SAVE_WAIT_TIMEOUT_MS = 10_000
 const SAVE_POLL_INTERVAL_MS = 500
 
+const STALE_BACKUP_MESSAGE =
+    "This chat is not in X's local backup yet. Open the chat, scroll up through it, wait a few seconds and try again."
+
 const today = () => new Date().toLocaleDateString('sv-SE')
 
 export async function buildArchive(
@@ -34,10 +37,7 @@ export async function buildArchive(
     onProgress?: ExportProgressHandler
 ): Promise<ChatArchive> {
     const chats = db.listChats().filter(chat => chatIds.includes(chat.id))
-    if (!chats.length)
-        throw new Error(
-            "This chat is not in X's local backup yet. Open the chat, scroll up through it, wait a few seconds and try again."
-        )
+    if (!chats.length) throw new Error(STALE_BACKUP_MESSAGE)
 
     const isSingle = chats.length === 1
     const files: Zippable = {}
@@ -135,8 +135,14 @@ async function loadSavedChatDatabase(
             const isSaved =
                 modifiedAt >= requestedAt ||
                 (messageIds.length > 0 && db.hasMessages(messageIds))
-            if (isSaved || Date.now() - requestedAt >= SAVE_WAIT_TIMEOUT_MS)
+            if (isSaved) return pWaitFor.resolveWith(db)
+            if (Date.now() - requestedAt >= SAVE_WAIT_TIMEOUT_MS) {
+                if (messageIds.length > 0) {
+                    db.close()
+                    throw new Error(STALE_BACKUP_MESSAGE)
+                }
                 return pWaitFor.resolveWith(db)
+            }
             db.close()
             return false
         },
