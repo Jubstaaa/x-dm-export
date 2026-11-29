@@ -6,6 +6,11 @@ import type {
 
 export type ContentMessage = ExportChatsMessage | ListChatsMessage
 
+export interface ContentResponseMap {
+    EXPORT_CHATS: ExportChatsResponse
+    LIST_CHATS: ListChatsResponse
+}
+
 export interface ErrorResponse {
     error: string
 }
@@ -50,10 +55,10 @@ export function isErrorResponse(response: unknown): response is ErrorResponse {
     )
 }
 
-export async function sendToTab<TResponse>(
+export async function sendToTab<TMessage extends ContentMessage>(
     tabId: number,
-    message: ContentMessage
-): Promise<ErrorResponse | TResponse | undefined> {
+    message: TMessage
+): Promise<ContentResponseMap[TMessage['type']] | ErrorResponse | undefined> {
     try {
         return await chrome.tabs.sendMessage(tabId, message)
     } catch {

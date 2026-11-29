@@ -3,10 +3,8 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 import type { ChatSummary, ChatUser } from '@/chat-export/chat.types'
 
 import {
-    type ExportChatsResponse,
     type ExportProgressMessage,
     isErrorResponse,
-    type ListChatsResponse,
     sendToTab,
 } from '@/lib/chrome-messaging'
 
@@ -78,7 +76,7 @@ export function useChatExporter() {
             },
             type: 'export-state',
         })
-        const response = await sendToTab<ExportChatsResponse>(tabId, {
+        const response = await sendToTab(tabId, {
             chatIds: [...selectedIds],
             includeMedia,
             type: 'EXPORT_CHATS',
@@ -147,7 +145,7 @@ function useChatLoad(): ChatLoad {
             }
             const tabId = tab.id
             setLoad(previous => ({ ...previous, tabId }))
-            const response = await sendToTab<ListChatsResponse>(tabId, {
+            const response = await sendToTab(tabId, {
                 type: 'LIST_CHATS',
             })
             if (!response) {
