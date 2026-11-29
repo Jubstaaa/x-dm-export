@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
 
 import type { ChatSummary, ChatUser } from '@/chat-export/chat.types'
 
@@ -8,59 +8,54 @@ import {
     isErrorResponse,
     type ListChatsResponse,
     sendToTab,
-} from '@/chat-export/chrome-messaging'
+} from '@/lib/chrome-messaging'
 
-import type { ExportState, PopupStatus } from './popup.types'
+import type { PopupStatus } from './popup.types'
+
+import {
+    filterChats,
+    initialPopupState,
+    isEverySelected,
+    type PopupAction,
+    popupReducer,
+} from './popup.reducer'
 
 const X_CHAT_URL = 'https://x.com/i/chat'
 
+interface ChatLoad {
+    chats: ChatSummary[]
+    owner: ChatUser | null
+    status: PopupStatus
+    tabId: null | number
+}
+
 export function useChatExporter() {
-    const [status, setStatus] = useState<PopupStatus>('loading')
-    const [tabId, setTabId] = useState<null | number>(null)
-    const [owner, setOwner] = useState<ChatUser | null>(null)
-    const [chats, setChats] = useState<ChatSummary[]>([])
-    const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
-    const [query, setQuery] = useState('')
-    const [includeMedia, setIncludeMedia] = useState(true)
-    const [exportState, setExportState] = useState<ExportState>({
-        type: 'idle',
-    })
+    const { chats, owner, status, tabId } = useChatLoad()
+    const [state, dispatch] = useReducer(popupReducer, initialPopupState)
+    const { exportState, includeMedia, query, selectedIds } = state
+    useExportProgress(dispatch)
 
-    const filteredChats = useMemo(() => {
-        const needle = query.trim().toLowerCase()
-        if (!needle) return chats
-        return chats.filter(
-            chat =>
-                chat.name.toLowerCase().includes(needle) ||
-                chat.participants.some(user =>
-                    user.handle.toLowerCase().includes(needle)
-                )
-        )
-    }, [chats, query])
-
-    const isAllSelected =
-        filteredChats.length > 0 &&
-        filteredChats.every(chat => selectedIds.has(chat.id))
+    const filteredChats = useMemo(
+        () => filterChats(chats, query),
+        [chats, query]
+    )
+    const isAllSelected = isEverySelected(filteredChats, selectedIds)
 
     const handleToggleChat = useCallback((chatId: string) => {
-        setSelectedIds(previous => {
-            const next = new Set(previous)
-            if (next.has(chatId)) next.delete(chatId)
-            else next.add(chatId)
-            return next
-        })
+        dispatch({ chatId, type: 'toggle-chat' })
     }, [])
 
     const handleToggleAll = useCallback(() => {
-        setSelectedIds(previous => {
-            const next = new Set(previous)
-            for (const chat of filteredChats) {
-                if (isAllSelected) next.delete(chat.id)
-                else next.add(chat.id)
-            }
-            return next
-        })
-    }, [filteredChats, isAllSelected])
+        dispatch({ type: 'toggle-all', visibleChats: filteredChats })
+    }, [filteredChats])
+
+    const setQuery = useCallback((value: string) => {
+        dispatch({ query: value, type: 'set-query' })
+    }, [])
+
+    const setIncludeMedia = useCallback((value: boolean) => {
+        dispatch({ includeMedia: value, type: 'set-include-media' })
+    }, [])
 
     const handleOpenX = useCallback(() => {
         void chrome.tabs.create({ url: X_CHAT_URL })
@@ -75,10 +70,13 @@ export function useChatExporter() {
 
     const handleExport = useCallback(async () => {
         if (tabId === null || !selectedIds.size) return
-        setExportState({
-            current: 0,
-            total: selectedIds.size,
-            type: 'exporting',
+        dispatch({
+            exportState: {
+                current: 0,
+                total: selectedIds.size,
+                type: 'exporting',
+            },
+            type: 'export-state',
         })
         const response = await sendToTab<ExportChatsResponse>(tabId, {
             chatIds: [...selectedIds],
@@ -86,65 +84,28 @@ export function useChatExporter() {
             type: 'EXPORT_CHATS',
         })
         if (!response) {
-            setExportState({
-                message: 'The X tab did not respond. Reload it and try again.',
-                type: 'error',
+            dispatch({
+                exportState: {
+                    message:
+                        'The X tab did not respond. Reload it and try again.',
+                    type: 'error',
+                },
+                type: 'export-state',
             })
             return
         }
         if (isErrorResponse(response)) {
-            setExportState({ message: response.error, type: 'error' })
+            dispatch({
+                exportState: { message: response.error, type: 'error' },
+                type: 'export-state',
+            })
             return
         }
-        setExportState({ fileName: response.fileName, type: 'done' })
+        dispatch({
+            exportState: { fileName: response.fileName, type: 'done' },
+            type: 'export-state',
+        })
     }, [includeMedia, selectedIds, tabId])
-
-    useEffect(() => {
-        const loadChats = async () => {
-            const [tab] = await chrome.tabs.query({
-                active: true,
-                currentWindow: true,
-            })
-            if (!tab?.id || !tab.url?.startsWith('https://x.com/')) {
-                setStatus('not-on-x')
-                return
-            }
-            setTabId(tab.id)
-            const response = await sendToTab<ListChatsResponse>(tab.id, {
-                type: 'LIST_CHATS',
-            })
-            if (!response) {
-                setStatus('reload-needed')
-                return
-            }
-            if (isErrorResponse(response)) {
-                setStatus('no-database')
-                return
-            }
-            setOwner(response.owner)
-            setChats(response.chats)
-            setStatus('ready')
-        }
-        void loadChats()
-    }, [])
-
-    useEffect(() => {
-        const handleProgress = (message: unknown) => {
-            if (
-                typeof message !== 'object' ||
-                message === null ||
-                !('type' in message) ||
-                message.type !== 'EXPORT_PROGRESS'
-            )
-                return
-            const { progress } = message as ExportProgressMessage
-            setExportState({ ...progress, type: 'exporting' })
-        }
-        chrome.runtime.onMessage.addListener(handleProgress)
-        return () => {
-            chrome.runtime.onMessage.removeListener(handleProgress)
-        }
-    }, [])
 
     return {
         chats,
@@ -164,4 +125,71 @@ export function useChatExporter() {
         setQuery,
         status,
     }
+}
+
+function useChatLoad(): ChatLoad {
+    const [load, setLoad] = useState<ChatLoad>({
+        chats: [],
+        owner: null,
+        status: 'loading',
+        tabId: null,
+    })
+
+    useEffect(() => {
+        const loadChats = async () => {
+            const [tab] = await chrome.tabs.query({
+                active: true,
+                currentWindow: true,
+            })
+            if (!tab?.id || !tab.url?.startsWith('https://x.com/')) {
+                setLoad(previous => ({ ...previous, status: 'not-on-x' }))
+                return
+            }
+            const tabId = tab.id
+            setLoad(previous => ({ ...previous, tabId }))
+            const response = await sendToTab<ListChatsResponse>(tabId, {
+                type: 'LIST_CHATS',
+            })
+            if (!response) {
+                setLoad(previous => ({ ...previous, status: 'reload-needed' }))
+                return
+            }
+            if (isErrorResponse(response)) {
+                setLoad(previous => ({ ...previous, status: 'no-database' }))
+                return
+            }
+            setLoad({
+                chats: response.chats,
+                owner: response.owner,
+                status: 'ready',
+                tabId,
+            })
+        }
+        void loadChats()
+    }, [])
+
+    return load
+}
+
+function useExportProgress(dispatch: (action: PopupAction) => void) {
+    useEffect(() => {
+        const handleProgress = (message: unknown) => {
+            if (
+                typeof message !== 'object' ||
+                message === null ||
+                !('type' in message) ||
+                message.type !== 'EXPORT_PROGRESS'
+            )
+                return
+            const { progress } = message as ExportProgressMessage
+            dispatch({
+                exportState: { ...progress, type: 'exporting' },
+                type: 'export-state',
+            })
+        }
+        chrome.runtime.onMessage.addListener(handleProgress)
+        return () => {
+            chrome.runtime.onMessage.removeListener(handleProgress)
+        }
+    }, [dispatch])
 }

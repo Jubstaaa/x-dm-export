@@ -125,17 +125,20 @@ src/
 │   ├── chat-render.ts           HTML, JSON and text renderers
 │   ├── chat-html.css            Styles embedded in the exported chat.html
 │   ├── chat-archive.ts          Zip building and download
-│   ├── chrome-messaging.ts      Typed popup ↔ content messages
 │   └── *.test.ts                Vitest suites (fixture databases built with sql.js)
 ├── content/                     Runs on x.com
 │   ├── content.tsx              Entry: popup message handlers + header button mount
 │   ├── content.css              Tailwind for the shadow-root overlay
 │   ├── export-menu.tsx          In-chat export menu anchored to the cloned X button
+│   ├── use-export-chat.ts       Export status, result title and reset timer
 │   └── x-chat-page.ts           Finds X's chat header, current chat id, page theme
 ├── popup/                       Toolbar popup
 │   ├── main.tsx                 Popup entry (loaded by index.html)
 │   ├── popup.tsx                Layout and empty states
-│   ├── popup.hooks.ts           useChatExporter: tab IPC, selection, progress
+│   ├── popup-header.tsx         Title and chat count
+│   ├── chat-picker.tsx          Search, select all, chat list and export footer
+│   ├── popup.hooks.ts           useChatExporter: tab IPC, progress, export
+│   ├── popup.reducer.ts         Selection, query, media flag, export state
 │   ├── popup.types.ts           Popup state shared by its components
 │   ├── chat-row.tsx             X-style chat row with avatars
 │   ├── empty-state.tsx
@@ -144,7 +147,9 @@ src/
 │   ├── x-icons.tsx              X-style icon set
 │   ├── export-status-icon.tsx   Idle / exporting / done / error icon
 │   └── ui/                      shadcn primitives + X-style menu
-├── lib/utils.ts                 shadcn's cn helper (path set in components.json)
+├── lib/
+│   ├── chrome-messaging.ts      Typed popup ↔ content messages
+│   └── utils.ts                 shadcn's cn helper (clsx + tailwind-merge)
 ├── theme.css                    X color tokens (light + dark)
 └── index.css                    Popup styles
 
