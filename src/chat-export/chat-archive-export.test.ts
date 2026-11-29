@@ -80,4 +80,21 @@ describe('exportChats', () => {
         await vi.advanceTimersByTimeAsync(11_000)
         await expect(pending).resolves.toBe('x-chat-alice-2026-11-19.zip')
     })
+
+    it('fails instead of exporting a stale database that lacks the visible messages', async () => {
+        const bytes = await bytesPromise
+        vi.mocked(readChatDatabaseFile).mockResolvedValue({
+            bytes,
+            modifiedAt: 0,
+            ownerId: '100',
+        })
+        const pending = exportChats(['100:200'], false, {
+            requiredMessageIds: ['not-yet-saved'],
+        })
+        const assertion = expect(pending).rejects.toThrow(
+            "not in X's local backup"
+        )
+        await vi.advanceTimersByTimeAsync(11_000)
+        await assertion
+    })
 })
