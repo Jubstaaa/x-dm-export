@@ -1,4 +1,8 @@
-import type { ChatSummary, ChatUser, ExportProgress } from './chat.types'
+import type {
+    ChatSummary,
+    ChatUser,
+    ExportProgress,
+} from '@/chat-export/chat.types'
 
 export type ContentMessage = ExportChatsMessage | ListChatsMessage
 

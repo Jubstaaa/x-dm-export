@@ -3,7 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { ListChatsResponse } from '@/chat-export/chrome-messaging'
+import type { ListChatsResponse } from '@/lib/chrome-messaging'
 
 import { Popup } from './popup'
 
