@@ -24,6 +24,8 @@ export interface FixtureData {
     users: FixtureUser[]
 }
 
+type Database = InstanceType<Awaited<ReturnType<typeof initSqlJs>>['Database']>
+
 interface FixtureEntry {
     attachment?: boolean
     chatId: string
@@ -48,32 +50,18 @@ export async function buildChatDatabaseBytes(
     const SQL = await initSqlJs({ locateFile: () => chrome.runtime.getURL('') })
     const db = new SQL.Database()
     db.exec(SCHEMA)
-    for (const user of data.users) {
-        db.run('INSERT INTO dm_user VALUES (?, ?, ?, ?)', [
-            user.id,
-            user.screenName ?? null,
-            user.nickname ?? null,
-            user.contents === undefined
-                ? null
-                : user.contents instanceof Uint8Array
-                  ? user.contents
-                  : encode(user.contents),
-        ])
-    }
-    for (const member of data.members ?? []) {
-        db.run('INSERT INTO dm_group_participant VALUES (?, ?, ?)', [
-            member.chatId,
-            member.userId,
-            member.current === false ? 0 : 1,
-        ])
-    }
-    for (const title of data.titles ?? []) {
-        db.run('INSERT INTO dm_conversation VALUES (?, ?)', [
-            title.chatId,
-            title.title,
-        ])
-    }
-    for (const entry of data.entries) {
+    insertUsers(db, data.users)
+    insertMembers(db, data.members)
+    insertTitles(db, data.titles)
+    insertEntries(db, data.entries)
+    insertReactions(db, data.reactions)
+    const bytes = db.export()
+    db.close()
+    return bytes
+}
+
+function insertEntries(db: Database, entries: FixtureEntry[]): void {
+    for (const entry of entries) {
         db.run('INSERT INTO dm_entry VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [
             entry.id,
             entry.chatId,
@@ -85,7 +73,23 @@ export async function buildChatDatabaseBytes(
             entry.attachment ? 1 : 0,
         ])
     }
-    for (const reaction of data.reactions ?? []) {
+}
+
+function insertMembers(db: Database, members: FixtureData['members']): void {
+    for (const member of members ?? []) {
+        db.run('INSERT INTO dm_group_participant VALUES (?, ?, ?)', [
+            member.chatId,
+            member.userId,
+            member.current === false ? 0 : 1,
+        ])
+    }
+}
+
+function insertReactions(
+    db: Database,
+    reactions: FixtureData['reactions']
+): void {
+    for (const reaction of reactions ?? []) {
         db.run('INSERT INTO dm_reaction VALUES (?, ?, ?, ?, ?)', [
             reaction.chatId,
             reaction.seq,
@@ -94,7 +98,29 @@ export async function buildChatDatabaseBytes(
             reaction.deleted ? 1 : 0,
         ])
     }
-    const bytes = db.export()
-    db.close()
-    return bytes
+}
+
+function insertTitles(db: Database, titles: FixtureData['titles']): void {
+    for (const title of titles ?? []) {
+        db.run('INSERT INTO dm_conversation VALUES (?, ?)', [
+            title.chatId,
+            title.title,
+        ])
+    }
+}
+
+function insertUsers(db: Database, users: FixtureUser[]): void {
+    for (const user of users) {
+        db.run('INSERT INTO dm_user VALUES (?, ?, ?, ?)', [
+            user.id,
+            user.screenName ?? null,
+            user.nickname ?? null,
+            userContents(user.contents),
+        ])
+    }
+}
+
+function userContents(contents: unknown): null | Uint8Array {
+    if (contents === undefined) return null
+    return contents instanceof Uint8Array ? contents : encode(contents)
 }
