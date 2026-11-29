@@ -1,5 +1,6 @@
 import { strToU8, type Zippable, zipSync } from 'fflate'
 import { fileTypeFromBuffer } from 'file-type'
+import pWaitFor from 'p-wait-for'
 import slugify from 'slugify'
 
 import type {
@@ -24,8 +25,7 @@ const X_SAVE_EVENT = 'xchat_database_backup_event'
 const SAVE_WAIT_TIMEOUT_MS = 10_000
 const SAVE_POLL_INTERVAL_MS = 500
 
-const today = () => new Date().toISOString().slice(0, 10)
-const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+const today = () => new Date().toLocaleDateString('sv-SE')
 
 export async function buildArchive(
     db: ChatDatabase,
@@ -46,7 +46,7 @@ export async function buildArchive(
         const folder = isSingle
             ? ''
             : `${toSlug(chat.name)}-${chat.id.replaceAll(/\D/g, '').slice(-6)}/`
-        await addChatFiles(files, db, chat, folder, includeMedia)
+        await addChatFiles({ chat, db, files, folder, includeMedia })
     }
 
     const name = isSingle
@@ -89,13 +89,19 @@ export async function loadChatDatabase(): Promise<ChatDatabase> {
     return openChatDatabase(bytes, ownerId)
 }
 
-async function addChatFiles(
-    files: Zippable,
-    db: ChatDatabase,
-    chat: ChatSummary,
-    folder: string,
+async function addChatFiles({
+    chat,
+    db,
+    files,
+    folder,
+    includeMedia,
+}: {
+    chat: ChatSummary
+    db: ChatDatabase
+    files: Zippable
+    folder: string
     includeMedia: boolean
-): Promise<void> {
+}): Promise<void> {
     const media = new Map<string, ChatMediaRef>()
     if (includeMedia) {
         for (const { file, messageId } of await listChatMediaFiles(
@@ -122,16 +128,18 @@ async function loadSavedChatDatabase(
 ): Promise<ChatDatabase> {
     const requestedAt = Date.now()
     window.dispatchEvent(new CustomEvent(X_SAVE_EVENT))
-    for (;;) {
-        const { bytes, modifiedAt, ownerId } = await readChatDatabaseFile()
-        const db = await openChatDatabase(bytes, ownerId)
-        const isSaved =
-            modifiedAt >= requestedAt ||
-            (messageIds.length > 0 && db.hasMessages(messageIds))
-        if (isSaved || Date.now() - requestedAt >= SAVE_WAIT_TIMEOUT_MS) {
-            return db
-        }
-        db.close()
-        await sleep(SAVE_POLL_INTERVAL_MS)
-    }
+    return pWaitFor(
+        async () => {
+            const { bytes, modifiedAt, ownerId } = await readChatDatabaseFile()
+            const db = await openChatDatabase(bytes, ownerId)
+            const isSaved =
+                modifiedAt >= requestedAt ||
+                (messageIds.length > 0 && db.hasMessages(messageIds))
+            if (isSaved || Date.now() - requestedAt >= SAVE_WAIT_TIMEOUT_MS)
+                return pWaitFor.resolveWith(db)
+            db.close()
+            return false
+        },
+        { interval: SAVE_POLL_INTERVAL_MS }
+    )
 }
