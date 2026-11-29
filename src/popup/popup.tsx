@@ -1,15 +1,12 @@
-import { MessageSquareOff, RotateCw, Search } from 'lucide-react'
+import { MessageSquareOff, RotateCw } from 'lucide-react'
 
-import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { SpinnerIcon } from '@/components/x-icons'
 
 import type { EmptyStateConfig, PopupStatus } from './popup.types'
 
-import { ChatRow } from './chat-row'
+import { ChatPicker } from './chat-picker'
 import { EmptyState } from './empty-state'
-import { ExportFooter } from './export-footer'
+import { PopupHeader } from './popup-header'
 import { useChatExporter } from './popup.hooks'
 
 const EMPTY_STATES: Partial<Record<PopupStatus, EmptyStateConfig>> = {
@@ -57,19 +54,7 @@ export function Popup() {
 
     return (
         <div className="flex flex-col">
-            <header className="flex items-center gap-2.5 border-b px-4 py-3">
-                <img alt="" className="size-7 rounded-lg" src="/icon-128.png" />
-                <div className="min-w-0 flex-1">
-                    <h1 className="text-[15px] leading-tight font-bold">
-                        DM Export for X
-                    </h1>
-                    <p className="text-muted-foreground truncate text-xs">
-                        {owner
-                            ? `@${owner.handle} · ${chats.length} chats`
-                            : 'Your chats, saved locally'}
-                    </p>
-                </div>
-            </header>
+            <PopupHeader chatCount={chats.length} owner={owner} />
 
             <main>
                 {status === 'loading' && (
@@ -90,61 +75,20 @@ export function Popup() {
                 )}
 
                 {status === 'ready' && (
-                    <>
-                        <div className="space-y-2 px-4 pt-3 pb-2">
-                            <div className="relative">
-                                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
-                                <Input
-                                    aria-label="Search chats"
-                                    className="bg-secondary focus-visible:border-primary focus-visible:bg-background h-10 rounded-full border-transparent pl-10"
-                                    onChange={event => {
-                                        setQuery(event.target.value)
-                                    }}
-                                    placeholder="Search chats"
-                                    value={query}
-                                />
-                            </div>
-                            <div className="text-muted-foreground flex items-center justify-between px-1 text-[13px]">
-                                <span>
-                                    {selectedIds.size
-                                        ? `${selectedIds.size} selected`
-                                        : `${filteredChats.length} chats`}
-                                </span>
-                                <label className="flex cursor-pointer items-center gap-2">
-                                    Select all
-                                    <Checkbox
-                                        checked={isAllSelected}
-                                        onCheckedChange={handleToggleAll}
-                                    />
-                                </label>
-                            </div>
-                        </div>
-
-                        <ScrollArea className="h-[340px] border-y">
-                            {filteredChats.map(chat => (
-                                <ChatRow
-                                    chat={chat}
-                                    isSelected={selectedIds.has(chat.id)}
-                                    key={chat.id}
-                                    onToggle={handleToggleChat}
-                                    ownerId={owner?.id ?? ''}
-                                />
-                            ))}
-                            {!filteredChats.length && (
-                                <p className="text-muted-foreground py-10 text-center text-sm">
-                                    No chats match “{query}”.
-                                </p>
-                            )}
-                        </ScrollArea>
-
-                        <ExportFooter
-                            exportState={exportState}
-                            includeMedia={includeMedia}
-                            onExport={() => void handleExport()}
-                            onIncludeMediaChange={setIncludeMedia}
-                            selectedCount={selectedIds.size}
-                        />
-                    </>
+                    <ChatPicker
+                        exportState={exportState}
+                        filteredChats={filteredChats}
+                        includeMedia={includeMedia}
+                        isAllSelected={isAllSelected}
+                        onExport={() => void handleExport()}
+                        onIncludeMediaChange={setIncludeMedia}
+                        onQueryChange={setQuery}
+                        onToggleAll={handleToggleAll}
+                        onToggleChat={handleToggleChat}
+                        ownerId={owner?.id ?? ''}
+                        query={query}
+                        selectedIds={selectedIds}
+                    />
                 )}
             </main>
         </div>

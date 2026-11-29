@@ -5,7 +5,7 @@ import {
     type ContentMessage,
     type ExportChatsResponse,
     getErrorMessage,
-} from '@/chat-export/chrome-messaging'
+} from '@/lib/chrome-messaging'
 
 import styles from './content.css?inline'
 import { ExportMenu } from './export-menu'
