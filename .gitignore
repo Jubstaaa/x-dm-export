@@ -4,3 +4,9 @@ dist
 *.log
 *.zip
 *.tsbuildinfo
+
+.mcp.json
+.claude
+.env
+.env.*
+!.env.example
