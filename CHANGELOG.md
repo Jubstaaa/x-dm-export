@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/Jubstaaa/x-dm-export/compare/v0.1.8...v0.2.0) (2026-12-03)
+
+
+### Features
+
+* keep shared posts and link cards as links in the export ([#76](https://github.com/Jubstaaa/x-dm-export/issues/76)) ([527bfa6](https://github.com/Jubstaaa/x-dm-export/commit/527bfa67d423369bec5d105b3d9938f146d4fa91))
+
+
+### Bug Fixes
+
+* **deps:** update cross-spawn to 7.1 for GHSA-ghv9-86vm-4v8m ([#72](https://github.com/Jubstaaa/x-dm-export/issues/72)) ([cc9a585](https://github.com/Jubstaaa/x-dm-export/commit/cc9a585cf6fa88da6ae1bccc107be6295f608175))
+
 ## [0.1.8](https://github.com/Jubstaaa/x-dm-export/compare/v0.1.7...v0.1.8) (2026-11-29)
 
 
