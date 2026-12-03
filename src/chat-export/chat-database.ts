@@ -7,6 +7,7 @@ import * as z from 'zod/mini'
 
 import type {
     ChatDatabase,
+    ChatLink,
     ChatMessage,
     ChatReaction,
     ChatSummary,
@@ -42,9 +43,54 @@ const storedProfile = z.union([
     profileFields,
 ])
 
-type GetUser = (id: string) => ChatUser
+const ATTACHMENT_TYPE = 'com.x.models.dm.DmMessageEntryAttachment.'
 
-type StoredProfile = z.infer<typeof storedProfile>
+const webUrl = z.url({ protocol: /^https?$/ })
+
+const postAttachment = z.pipe(
+    z.tuple([z.literal(`${ATTACHMENT_TYPE}Post`), z.object({ url: webUrl })]),
+    z.transform(([, post]): ChatLink => ({ title: null, url: post.url }))
+)
+
+const urlCardAttachment = z.pipe(
+    z.tuple([
+        z.literal(`${ATTACHMENT_TYPE}UrlCard`),
+        z.object({
+            displayTitle: z.catch(z.optional(z.string()), undefined),
+            urlToOpen: webUrl,
+        }),
+    ]),
+    z.transform(([, card]): ChatLink => ({
+        title: card.displayTitle ?? null,
+        url: card.urlToOpen,
+    }))
+)
+
+const storedEntry = z.pipe(
+    z.tuple([
+        z.string(),
+        z.object({
+            attachments: z.catch(
+                z.optional(
+                    z.array(
+                        z.catch(
+                            z.nullable(
+                                z.union([postAttachment, urlCardAttachment])
+                            ),
+                            null
+                        )
+                    )
+                ),
+                undefined
+            ),
+        }),
+    ]),
+    z.transform(([, message]) =>
+        (message.attachments ?? []).filter(link => link !== null)
+    )
+)
+
+type GetUser = (id: string) => ChatUser
 
 function hasAllMessages(db: Database, messageIds: string[]): boolean {
     if (!messageIds.length) return true
@@ -124,7 +170,7 @@ function loadMessages(
     return queryAll(
         db,
         `SELECT entry_id, sequence_number, timestamp, entry_type, CAST(sender_id AS TEXT) AS sender_id,
-                plain_text, has_attachment
+                plain_text, has_attachment, contents
          FROM dm_entry WHERE conversation_id = ?
          ORDER BY timestamp, sequence_number`,
         [chatId]
@@ -132,6 +178,7 @@ function loadMessages(
         hasAttachment: Boolean(row.has_attachment),
         id: String(row.entry_id),
         isOwn: String(row.sender_id) === ownerId,
+        links: readBlob(row.contents ?? null, storedEntry, []),
         reactions: reactions.get(Number(row.sequence_number)) ?? [],
         sender: getUser(String(row.sender_id)),
         sentAt: Number(row.timestamp),
@@ -171,7 +218,7 @@ function loadUsers(db: Database): Map<string, ChatUser> {
     return new Map(
         rows.map(row => {
             const id = String(row.id)
-            const profile = readProfile(row.contents ?? null)
+            const profile = readBlob(row.contents ?? null, storedProfile, {})
             const handle = String(row.screen_name || id)
             return [
                 id,
@@ -186,12 +233,16 @@ function loadUsers(db: Database): Map<string, ChatUser> {
     )
 }
 
-function readProfile(contents: SqlValue): StoredProfile {
-    if (!(contents instanceof Uint8Array)) return {}
+function readBlob<T>(
+    contents: SqlValue,
+    schema: z.ZodMiniType<T>,
+    fallback: T
+): T {
+    if (!(contents instanceof Uint8Array)) return fallback
     try {
-        return storedProfile.safeParse(decode(contents)).data ?? {}
+        return schema.safeParse(decode(contents)).data ?? fallback
     } catch {
-        return {}
+        return fallback
     }
 }
 

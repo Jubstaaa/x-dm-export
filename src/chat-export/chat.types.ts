@@ -11,6 +11,11 @@ export interface ChatDatabase {
     owner: ChatUser
 }
 
+export interface ChatLink {
+    title: null | string
+    url: string
+}
+
 export interface ChatMediaFile {
     file: File
     messageId: string
@@ -25,6 +30,7 @@ export interface ChatMessage {
     hasAttachment: boolean
     id: string
     isOwn: boolean
+    links: ChatLink[]
     reactions: ChatReaction[]
     sender: ChatUser
     sentAt: number

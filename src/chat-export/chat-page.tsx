@@ -1,6 +1,7 @@
 import type { ChatMediaRef, ChatMessage, ChatSummary } from './chat.types'
 
 import CHAT_HTML_STYLE from './chat-html.css?raw'
+import { isMediaMissing } from './chat-message'
 
 type MediaByMessage = Map<string, ChatMediaRef>
 
@@ -116,10 +117,21 @@ function MessageView({
                 {media ? (
                     <MediaView media={media} />
                 ) : (
-                    message.hasAttachment && (
+                    isMediaMissing(message) && (
                         <div className="missing">{MISSING_MEDIA_LABEL}</div>
                     )
                 )}
+                {message.links.map(link => (
+                    <a
+                        className="link"
+                        href={link.url}
+                        key={link.url}
+                        rel="noreferrer"
+                        target="_blank">
+                        {link.title && <strong>{link.title}</strong>}
+                        <span>{link.url}</span>
+                    </a>
+                ))}
                 {message.text && <div>{message.text}</div>}
                 {message.reactions.length > 0 && (
                     <div className="reactions">

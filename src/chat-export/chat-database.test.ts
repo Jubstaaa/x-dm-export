@@ -12,6 +12,7 @@ const BOB = '300'
 const DIRECT = `${OWNER}:${ALICE}`
 const GROUP = 'g42'
 const SELF = `${OWNER}:${OWNER}`
+const LINKS = `${OWNER}:${BOB}`
 
 const fixture: FixtureData = {
     entries: [
@@ -175,6 +176,72 @@ describe('openChatDatabase', () => {
             text: null,
             type: 'message',
         })
+        db.close()
+    })
+
+    it('reads shared posts and link cards from the entry contents', async () => {
+        const db = await openFixture({
+            entries: [
+                {
+                    attachment: true,
+                    chatId: LINKS,
+                    contents: [
+                        'com.x.models.dm.DmEntryContents.Message',
+                        {
+                            attachments: [
+                                [
+                                    'com.x.models.dm.DmMessageEntryAttachment.Post',
+                                    {
+                                        attachmentId: { id: 'a1' },
+                                        postId: {
+                                            value: 2_090_222_073_188_635_043n,
+                                        },
+                                        url: 'https://x.com/alice/status/1',
+                                    },
+                                ],
+                                [
+                                    'com.x.models.dm.DmMessageEntryAttachment.UrlCard',
+                                    {
+                                        displayHostname: 'example.com',
+                                        displayTitle: 'Example',
+                                        urlToOpen: 'https://example.com/a',
+                                    },
+                                ],
+                                [
+                                    'com.x.models.dm.DmMessageEntryAttachment.Post',
+                                    { url: 'javascript:alert(1)' },
+                                ],
+                                [
+                                    'com.x.models.dm.DmMessageEntryAttachment.Media',
+                                    { attachmentId: { id: 'a2' } },
+                                ],
+                            ],
+                            text: '',
+                        },
+                    ],
+                    id: 'm4',
+                    sender: OWNER,
+                    seq: 4,
+                    text: '',
+                    timestamp: 3_000,
+                },
+                {
+                    chatId: LINKS,
+                    contents: new Uint8Array([0xff, 0xff, 0xff]),
+                    id: 'm5',
+                    sender: ALICE,
+                    seq: 5,
+                    timestamp: 4_000,
+                },
+            ],
+            users: [],
+        })
+        const [shared, broken] = db.getMessages(LINKS)
+        expect(shared?.links).toEqual([
+            { title: null, url: 'https://x.com/alice/status/1' },
+            { title: 'Example', url: 'https://example.com/a' },
+        ])
+        expect(broken?.links).toEqual([])
         db.close()
     })
 
