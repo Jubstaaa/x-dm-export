@@ -22,10 +22,11 @@ Built for anyone who doesn't want years of conversations to live only inside X: 
 - **Export button inside X**: sits next to the call buttons and looks like part of X. Choose _with media_ or _without media_
 - **Bulk export**: search your chats, select any or all, get one zip with a folder per chat
 - **Three formats in every export**
-    - `chat.html`: a readable chat view with bubbles, dates, reactions and media, light and dark
-    - `chat.json`: every message with sender, timestamp, reactions and media paths
+    - `chat.html`: a readable chat view with bubbles, dates, reactions, media and links to shared posts, light and dark
+    - `chat.json`: every message with sender, timestamp, reactions, media paths and shared links
     - `_chat.txt`: plain text, one line per message as `[date, time] Name: message`
 - **Photos, GIFs and videos** your browser has downloaded, saved next to the chat
+- **Shared posts and link cards** kept as links, so a post someone sent you opens on X
 - **Group chats** with participant names and avatars
 - **Zero data collection**: no servers, no accounts, no analytics. The extension sends nothing anywhere; the only requests are profile pictures loaded from X's image CDN
 

@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 
 import type { ChatMediaRef, ChatMessage, ChatSummary } from './chat.types'
 
+import { isMediaMissing } from './chat-message'
 import { ChatPage } from './chat-page'
 
 type MediaByMessage = Map<string, ChatMediaRef>
@@ -65,8 +66,9 @@ export function renderChatText(
         const prefix = `[${textTimestamp.format(message.sentAt)}] ${message.sender.name}:`
         const attachment = media.get(message.id)
         if (attachment) lines.push(`${prefix} <attached: ${attachment.path}>`)
-        else if (message.hasAttachment)
+        else if (isMediaMissing(message))
             lines.push(`${prefix} ${MEDIA_OMITTED_LABEL}`)
+        for (const link of message.links) lines.push(`${prefix} ${link.url}`)
         if (message.text) lines.push(`${prefix} ${message.text}`)
     }
     return `${lines.join('\n')}\n`

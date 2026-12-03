@@ -115,6 +115,14 @@ main {
 .missing {
     font-style: italic;
 }
+.link {
+    display: block;
+    margin: 2px 0 6px;
+    color: inherit;
+}
+.link strong {
+    display: block;
+}
 footer {
     text-align: center;
     color: var(--muted);

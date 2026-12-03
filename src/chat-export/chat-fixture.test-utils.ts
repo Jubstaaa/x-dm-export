@@ -6,7 +6,7 @@ CREATE TABLE dm_user (id INTEGER, screen_name TEXT, nickname TEXT, contents BLOB
 CREATE TABLE dm_group_participant (conversation_id TEXT, user_id INTEGER, is_current_member INTEGER);
 CREATE TABLE dm_conversation (conversation_id TEXT, custom_title TEXT);
 CREATE TABLE dm_entry (entry_id TEXT, conversation_id TEXT, sequence_number INTEGER, timestamp INTEGER,
-    entry_type TEXT, sender_id INTEGER, plain_text TEXT, has_attachment INTEGER);
+    entry_type TEXT, sender_id INTEGER, plain_text TEXT, has_attachment INTEGER, contents BLOB);
 CREATE TABLE dm_reaction (conv_id TEXT, entry_sequence_number INTEGER, emoji TEXT, added_by_user INTEGER, deleted INTEGER);
 `
 
@@ -29,6 +29,7 @@ type Database = InstanceType<Awaited<ReturnType<typeof initSqlJs>>['Database']>
 interface FixtureEntry {
     attachment?: boolean
     chatId: string
+    contents?: unknown
     id: string
     sender: string
     seq: number
@@ -60,9 +61,14 @@ export async function buildChatDatabaseBytes(
     return bytes
 }
 
+function encodeContents(contents: unknown): null | Uint8Array {
+    if (contents === undefined) return null
+    return contents instanceof Uint8Array ? contents : encode(contents)
+}
+
 function insertEntries(db: Database, entries: FixtureEntry[]): void {
     for (const entry of entries) {
-        db.run('INSERT INTO dm_entry VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [
+        db.run('INSERT INTO dm_entry VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', [
             entry.id,
             entry.chatId,
             entry.seq,
@@ -71,6 +77,7 @@ function insertEntries(db: Database, entries: FixtureEntry[]): void {
             entry.sender,
             entry.text === undefined ? `text ${entry.id}` : entry.text,
             entry.attachment ? 1 : 0,
+            encodeContents(entry.contents),
         ])
     }
 }
@@ -115,12 +122,7 @@ function insertUsers(db: Database, users: FixtureUser[]): void {
             user.id,
             user.screenName ?? null,
             user.nickname ?? null,
-            userContents(user.contents),
+            encodeContents(user.contents),
         ])
     }
-}
-
-function userContents(contents: unknown): null | Uint8Array {
-    if (contents === undefined) return null
-    return contents instanceof Uint8Array ? contents : encode(contents)
 }

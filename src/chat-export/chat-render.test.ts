@@ -39,6 +39,7 @@ function message(overrides: Partial<ChatMessage>): ChatMessage {
         hasAttachment: false,
         id: 'm',
         isOwn: false,
+        links: [],
         reactions: [],
         sender: alice,
         sentAt: Date.UTC(2026, 0, 2, 9, 5, 7),
@@ -72,6 +73,16 @@ const messages: ChatMessage[] = [
     }),
 ]
 
+const shared = message({
+    hasAttachment: true,
+    id: 's1',
+    links: [
+        { title: null, url: 'https://x.com/alice/status/1' },
+        { title: 'Example', url: 'https://example.com/a' },
+    ],
+    text: null,
+})
+
 const media = new Map<string, ChatMediaRef>([
     ['m2', { mime: 'image/jpeg', path: 'media/m2.jpg' }],
 ])
@@ -84,6 +95,18 @@ describe('renderChatText', () => {
                 '[03/01/2026, 18:00:00] Owner: <attached: media/m2.jpg>',
                 '[03/01/2026, 18:00:00] Owner: look',
                 '[03/01/2026, 18:00:00] Alice: <Media omitted>',
+                '',
+            ].join('\n')
+        )
+    })
+})
+
+describe('renderChatText with shared links', () => {
+    it('writes each shared post or link as its URL instead of omitted media', () => {
+        expect(renderChatText([shared], new Map())).toBe(
+            [
+                '[02/01/2026, 09:05:07] Alice: https://x.com/alice/status/1',
+                '[02/01/2026, 09:05:07] Alice: https://example.com/a',
                 '',
             ].join('\n')
         )
@@ -145,6 +168,20 @@ describe('renderChatHtml', () => {
             'Media not available on this device'
         )
         expect(page.querySelector('.reactions')?.textContent).toBe('❤️')
+    })
+
+    it('links shared posts and link cards instead of marking missing media', () => {
+        const doc = new DOMParser().parseFromString(
+            renderChatHtml(chat, [shared], new Map()),
+            'text/html'
+        )
+        const links = [...doc.querySelectorAll('a.link')]
+        expect(links.map(link => link.getAttribute('href'))).toEqual([
+            'https://x.com/alice/status/1',
+            'https://example.com/a',
+        ])
+        expect(links[1]?.querySelector('strong')?.textContent).toBe('Example')
+        expect(doc.querySelector('.missing')).toBeNull()
     })
 
     it('escapes message text', () => {
