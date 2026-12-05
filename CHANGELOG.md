@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/Jubstaaa/x-dm-export/compare/v0.2.0...v0.2.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **deps:** move cross-spawn past GHSA-w3gc-668g-rf8f ([#82](https://github.com/Jubstaaa/x-dm-export/issues/82)) ([3886fdf](https://github.com/Jubstaaa/x-dm-export/commit/3886fdf07b62bd2c974af08df37f02736dbcd7f9))
+
 ## [0.2.0](https://github.com/Jubstaaa/x-dm-export/compare/v0.1.8...v0.2.0) (2026-12-03)
 
 
