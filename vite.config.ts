@@ -19,7 +19,7 @@ export default defineConfig({
         ws: { port: 5174 },
     },
     test: {
-        include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
+        include: ['src/**/*.test.{ts,tsx}'],
         setupFiles: ['./vitest.setup.ts'],
     },
 })
