@@ -6,7 +6,7 @@ X moved DMs to encrypted Chat and left no way to save them. DM Export for X read
 
 <img src="public/icon-128.png" width="96" height="96" alt="DM Export for X" />
 
-[**Add to Chrome, it's free**](https://chromewebstore.google.com/detail/nlchikgekgmcjmhoikpbcgajohddddfa) · [MIT license](LICENSE) · [Stars](https://github.com/Jubstaaa/x-dm-export/stargazers)
+[**Add to Chrome, it's free**](https://chromewebstore.google.com/detail/nlchikgekgmcjmhoikpbcgajohddddfa) · [MIT license](LICENSE)
 
 <p align="center">
   <img src="store/screenshot-hero-1280x800.png" alt="DM Export for X" />
@@ -41,6 +41,26 @@ Built for anyone who doesn't want years of conversations to live only inside X: 
 <p align="center">
   <img src="store/screenshot-export-1280x800.png" alt="Exported chat.html open in the browser, showing the conversation as chat bubbles" width="900" />
 </p>
+
+## Architecture
+
+```mermaid
+flowchart LR
+    xapp[X web app] -->|decrypts and stores| opfs[(Origin Private File System)]
+    opfs --> db[backups/chat_id.db]
+    opfs --> media[decrypted-media-v2/]
+    popup[Popup] -->|messages| content[Content script on x.com]
+    button[In-chat export button] --> content
+    content --> engine[chat-export: sql.js, renderers, fflate]
+    db & media --> engine
+    engine --> zip[Zip in Downloads]
+```
+
+X's encrypted chats are decrypted inside the browser, so anything reading network traffic sees only ciphertext. X's web app keeps a local SQLite database of the decrypted chats and media in the Origin Private File System; the content script opens it with [sql.js](https://github.com/sql-js/sql.js), renders HTML, JSON and text, and builds the zip in the page with [fflate](https://github.com/101arrowz/fflate).
+
+- It reads only the message, user, reaction and attachment tables, never the tables X uses for encryption keys.
+- The in-chat button is a clone of X's own call button, so it matches X in light and dark mode.
+- An export contains what X has synced to this browser: for a chat's full history, open it on x.com and scroll to the beginning first.
 
 ## Getting started
 
@@ -77,86 +97,19 @@ The export is a zip file saved wherever your browser saves downloads, usually th
 
 To save a chat as PDF or paper, open `chat.html` and press `Ctrl+P` (`⌘P` on Mac). Every page of the chat prints, with the same bubbles as on screen.
 
-## How it works
-
-X's encrypted chats are decrypted inside your browser, so tools that read X's network traffic only ever see ciphertext. But X's web app keeps a local SQLite database of your chats in the browser's Origin Private File System:
-
-```
-backups/chat_<your user id>.db               decrypted messages, users, reactions
-dm-files-<your user id>/decrypted-media-v2/  decrypted photos and videos
-```
-
-The extension's content script runs on `x.com`, opens that database with [sql.js](https://github.com/sql-js/sql.js), and builds the zip in the page with [fflate](https://github.com/101arrowz/fflate). It reads only the message, user, reaction and attachment tables. It never touches the tables X uses for encryption keys.
-
-The in-chat button is a clone of X's own call button, so it matches X exactly in light and dark mode.
-
-**Limitation:** an export contains what X has synced to this browser. For a chat's full history, open it on x.com and scroll up to the beginning first.
-
 ## Development
 
 ```bash
 bun install
-bun run dev        # Vite dev server + HMR (dist/ auto-rebuilds)
-bun run build      # Production build → dist/
-bun run typecheck  # tsc -b --noEmit
+bun run dev
 bun run lint
-bun run test       # Vitest: database mapping, renderers, zip layout, chat URL parsing
+bun run typecheck
+bun run test
 ```
 
-### Built with
+## Deployment
 
-| Layer        | Tools                                                            |
-| ------------ | ---------------------------------------------------------------- |
-| Build        | Vite, [@crxjs/vite-plugin](https://crxjs.dev), Bun, Vitest       |
-| UI           | React 19, TypeScript, Tailwind CSS v4                            |
-| Components   | shadcn/ui (new-york), Radix UI, lucide-react                     |
-| Data         | sql.js (SQLite → WASM), cbor-x, fflate                           |
-| Browser APIs | Origin Private File System, `chrome.tabs`, `chrome.runtime`, MV3 |
-
-### Project structure
-
-Folders follow the extension's surfaces: the popup, the content script on x.com, and the export engine
-both of them drive. Code lives next to its only user; props types and constants stay in their component.
-
-```
-src/
-├── chat-export/                 Export engine, used by the content script
-│   ├── chat-storage.ts          OPFS access (database + media)
-│   ├── chat-database.ts         sql.js queries → typed chats and messages
-│   ├── chat-render.ts           HTML, JSON and text renderers
-│   ├── chat-html.css            Styles embedded in the exported chat.html
-│   ├── chat-archive.ts          Zip building and download
-│   └── *.test.ts                Vitest suites (fixture databases built with sql.js)
-├── content/                     Runs on x.com
-│   ├── content.tsx              Entry: popup message handlers + header button mount
-│   ├── content.css              Tailwind for the shadow-root overlay
-│   ├── export-menu.tsx          In-chat export menu anchored to the cloned X button
-│   ├── use-export-chat.ts       Export status, result title and reset timer
-│   └── x-chat-page.ts           Finds X's chat header, current chat id, page theme
-├── popup/                       Toolbar popup
-│   ├── main.tsx                 Popup entry (loaded by index.html)
-│   ├── popup.tsx                Layout and empty states
-│   ├── popup-header.tsx         Title and chat count
-│   ├── chat-picker.tsx          Search, select all, chat list and export footer
-│   ├── popup.hooks.ts           useChatExporter: tab IPC, progress, export
-│   ├── popup.reducer.ts         Selection, query, media flag, export state
-│   ├── popup.types.ts           Popup state shared by its components
-│   ├── chat-row.tsx             X-style chat row with avatars
-│   ├── empty-state.tsx
-│   └── export-footer.tsx        Progress, media switch, export button
-├── components/
-│   ├── x-icons.tsx              X-style icon set
-│   ├── export-status-icon.tsx   Idle / exporting / done / error icon
-│   └── ui/                      shadcn primitives + X-style menu
-├── lib/
-│   ├── chrome-messaging.ts      Typed popup ↔ content messages
-│   └── utils.ts                 shadcn's cn helper (clsx + tailwind-merge)
-├── theme.css                    X color tokens (light + dark)
-└── index.css                    Popup styles
-
-public/                          Manifest icons (16/32/48/128)
-store/                           Chrome Web Store assets
-```
+release-please opens the release pull request; merging it runs `release.yml`, which builds the extension, attaches the zip to the GitHub release and submits it to the Chrome Web Store through the `chrome-web-store` action of deploy-actions.
 
 ## Privacy
 
@@ -165,10 +118,6 @@ DM Export for X does not collect, transmit, or store any data. Everything happen
 ## Disclaimer
 
 Not affiliated with or endorsed by X Corp. The extension reads data X stores in your own browser; if X changes that storage, it may need an update. Please [open an issue](https://github.com/Jubstaaa/x-dm-export/issues) if something breaks.
-
-## Support
-
-If DM Export for X saved your chats, ⭐ this repo. It really helps.
 
 ## License
 
