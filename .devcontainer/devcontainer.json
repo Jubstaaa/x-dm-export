@@ -1,0 +1,6 @@
+{
+    "name": "x-dm-export",
+    "dockerComposeFile": "../compose.yaml",
+    "service": "dev",
+    "workspaceFolder": "/app"
+}
