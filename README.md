@@ -80,14 +80,15 @@ Works on any Chromium-based browser (Chrome, Edge, Brave, Arc).
 
 ### From source
 
+Requires Docker only.
+
 ```bash
 git clone git@github.com:Jubstaaa/x-dm-export.git
 cd x-dm-export
-bun install
-bun run build
+docker compose up --watch
 ```
 
-Then load the `dist/` folder as an unpacked extension.
+This installs the dependencies inside the container and runs `vite build --watch`, which writes the extension to `dist/` on the host and rebuilds it on every save. Load the `dist/` folder as an unpacked extension, and press the reload button on its card after a rebuild. Loading the extension is the one step that stays on the host, because the browser runs there.
 
 ## Usage
 
@@ -99,12 +100,10 @@ To save a chat as PDF or paper, open `chat.html` and press `Ctrl+P` (`⌘P` on M
 
 ## Development
 
+The first `docker compose up --watch` also installs the lefthook `pre-push` hook, which runs `bun run verify` (format, lint, typecheck, test, knip, jscpd, depcruise and build) in the container before every push; if the hook is missing, write it with `docker compose run --rm dev bunx lefthook install`. Run the same checks by hand with:
+
 ```bash
-bun install
-bun run dev
-bun run lint
-bun run typecheck
-bun run test
+docker compose run --rm dev bun run verify
 ```
 
 ## Deployment
