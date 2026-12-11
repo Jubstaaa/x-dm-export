@@ -1,6 +1,20 @@
-import type { ChatMediaFile } from './chat.types'
+import type { ChatDatabaseFile, ChatMediaFile } from './chat.types'
 
 const CHAT_DATABASE_FILE = /^chat_(\d+)\.db$/
+
+export async function findChatDatabaseFile(): Promise<ChatDatabaseFile> {
+    const backups = await getDirectory(['backups'])
+    let latest: ChatDatabaseFile | null = null
+    for await (const [name, handle] of backups.entries()) {
+        const match = CHAT_DATABASE_FILE.exec(name)
+        if (handle.kind !== 'file' || !match) continue
+        const file = await handle.getFile()
+        if (!latest || file.lastModified > latest.file.lastModified)
+            latest = { file, ownerId: match[1] ?? '' }
+    }
+    if (!latest) throw new Error('No chat database found')
+    return latest
+}
 
 export async function listChatMediaFiles(
     ownerId: string,
@@ -31,28 +45,6 @@ export async function listChatMediaFiles(
         if (largest) media.push({ file: largest, messageId })
     }
     return media
-}
-
-export async function readChatDatabaseFile(): Promise<{
-    bytes: Uint8Array
-    modifiedAt: number
-    ownerId: string
-}> {
-    const backups = await getDirectory(['backups'])
-    let latest: null | { file: File; ownerId: string } = null
-    for await (const [name, handle] of backups.entries()) {
-        const match = CHAT_DATABASE_FILE.exec(name)
-        if (handle.kind !== 'file' || !match) continue
-        const file = await handle.getFile()
-        if (!latest || file.lastModified > latest.file.lastModified)
-            latest = { file, ownerId: match[1] ?? '' }
-    }
-    if (!latest) throw new Error('No chat database found')
-    return {
-        bytes: new Uint8Array(await latest.file.arrayBuffer()),
-        modifiedAt: latest.file.lastModified,
-        ownerId: latest.ownerId,
-    }
 }
 
 async function getDirectory(

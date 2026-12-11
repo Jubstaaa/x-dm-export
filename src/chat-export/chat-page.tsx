@@ -121,11 +121,11 @@ function MessageView({
                         <div className="missing">{MISSING_MEDIA_LABEL}</div>
                     )
                 )}
-                {message.links.map(link => (
+                {message.links.map((link, index) => (
                     <a
                         className="link"
                         href={link.url}
-                        key={link.url}
+                        key={`${index}-${link.url}`}
                         rel="noreferrer"
                         target="_blank">
                         {link.title && <strong>{link.title}</strong>}

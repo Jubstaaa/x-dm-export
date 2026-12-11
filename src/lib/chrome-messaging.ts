@@ -1,10 +1,21 @@
+import * as z from 'zod/mini'
+
 import type {
     ChatSummary,
     ChatUser,
     ExportProgress,
 } from '@/chat-export/chat.types'
 
-export type ContentMessage = ExportChatsMessage | ListChatsMessage
+export const contentMessageSchema = z.discriminatedUnion('type', [
+    z.object({
+        chatIds: z.array(z.string()),
+        includeMedia: z.boolean(),
+        type: z.literal('EXPORT_CHATS'),
+    }),
+    z.object({ type: z.literal('LIST_CHATS') }),
+])
+
+export type ContentMessage = z.infer<typeof contentMessageSchema>
 
 export interface ContentResponseMap {
     EXPORT_CHATS: ExportChatsResponse
@@ -27,16 +38,6 @@ export interface ExportProgressMessage {
 export interface ListChatsResponse {
     chats: ChatSummary[]
     owner: ChatUser
-}
-
-interface ExportChatsMessage {
-    chatIds: string[]
-    includeMedia: boolean
-    type: 'EXPORT_CHATS'
-}
-
-interface ListChatsMessage {
-    type: 'LIST_CHATS'
 }
 
 export function broadcastProgress(progress: ExportProgress): void {
