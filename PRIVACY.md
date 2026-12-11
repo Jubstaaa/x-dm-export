@@ -1,6 +1,6 @@
 # DM Export for X Privacy Policy
 
-**Last updated:** 2026-11-19
+**Last updated:** 2026-12-11
 
 DM Export for X is a Chrome extension that exports your X (Twitter) direct messages to files on your computer. This policy describes what data it handles.
 
@@ -30,8 +30,9 @@ The extension sends nothing anywhere. Two things load images from X's own image 
 
 ## Permissions
 
-- `activeTab`: to talk to the x.com tab you are on when you open the popup
-- Host access to `https://x.com/*`: to run the content script that adds the export button and reads your local chat data
+- Host access to `https://x.com/*`: to run the content script that adds the export button and reads your local chat data, and to let the popup talk to the x.com tab you are on
+
+The extension asks for no other permissions.
 
 ## Open source
 

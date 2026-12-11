@@ -8,7 +8,7 @@ import { listChatMediaFiles } from './chat-storage'
 
 vi.mock('./chat-storage', () => ({
     listChatMediaFiles: vi.fn(),
-    readChatDatabaseFile: vi.fn(),
+    findChatDatabaseFile: vi.fn(),
 }))
 
 const OWNER = '100'
@@ -64,6 +64,9 @@ async function openFixture() {
 
 const file = (bytes: number[]) => new File([new Uint8Array(bytes)], 'blob')
 
+const unzip = async (archive: Blob) =>
+    unzipSync(new Uint8Array(await archive.arrayBuffer()))
+
 beforeEach(() => {
     vi.useFakeTimers({
         now: new Date('2026-11-19T12:00:00Z'),
@@ -81,7 +84,7 @@ describe('buildArchive', () => {
         const db = await openFixture()
         const { archive, name } = await buildArchive(db, ['100:200'], false)
         expect(name).toBe('x-chat-alice-smith-2026-11-19.zip')
-        expect(Object.keys(unzipSync(archive)).sort()).toEqual([
+        expect(Object.keys(await unzip(archive)).sort()).toEqual([
             '_chat.txt',
             'chat.html',
             'chat.json',
@@ -100,7 +103,7 @@ describe('buildArchive', () => {
             onProgress
         )
         expect(name).toBe('x-chats-2026-11-19.zip')
-        expect(Object.keys(unzipSync(archive)).sort()).toEqual([
+        expect(Object.keys(await unzip(archive)).sort()).toEqual([
             'alice-smith-100200/_chat.txt',
             'alice-smith-100200/chat.html',
             'alice-smith-100200/chat.json',
@@ -128,7 +131,7 @@ describe('buildArchive', () => {
         ])
         const db = await openFixture()
         const { archive } = await buildArchive(db, ['100:200'], true)
-        const files = unzipSync(archive)
+        const files = await unzip(archive)
         expect(Object.keys(files)).toEqual(
             expect.arrayContaining(['media/m1.jpg', 'media/m2.mp4'])
         )
@@ -159,7 +162,7 @@ describe('buildArchive', () => {
             { file: file([1, 2, 3, 4]), messageId: 'm2' },
         ])
         const db = await openFixture()
-        const files = unzipSync(
+        const files = await unzip(
             (await buildArchive(db, ['100:200'], true)).archive
         )
         expect(Object.keys(files)).toEqual(

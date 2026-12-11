@@ -36,5 +36,4 @@ export default defineManifest(({ mode }) => ({
     ],
     host_permissions: ['https://x.com/*'],
     icons,
-    permissions: ['activeTab'],
 }))

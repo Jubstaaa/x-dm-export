@@ -1,5 +1,5 @@
 export interface ChatArchive {
-    archive: Uint8Array<ArrayBuffer>
+    archive: Blob
     name: string
 }
 
@@ -9,6 +9,11 @@ export interface ChatDatabase {
     hasMessages: (messageIds: string[]) => boolean
     listChats: () => ChatSummary[]
     owner: ChatUser
+}
+
+export interface ChatDatabaseFile {
+    file: File
+    ownerId: string
 }
 
 export interface ChatLink {

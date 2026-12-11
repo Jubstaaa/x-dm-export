@@ -1,4 +1,4 @@
-import { strToU8, type Zippable, zipSync } from 'fflate'
+import { strToU8, Zip, ZipDeflate, ZipPassThrough } from 'fflate'
 import { fileTypeFromBuffer } from 'file-type'
 import pWaitFor from 'p-wait-for'
 import slugify from 'slugify'
@@ -6,6 +6,7 @@ import slugify from 'slugify'
 import type {
     ChatArchive,
     ChatDatabase,
+    ChatDatabaseFile,
     ChatMediaRef,
     ChatSummary,
     ExportOptions,
@@ -14,7 +15,7 @@ import type {
 
 import { openChatDatabase } from './chat-database'
 import { renderChatHtml, renderChatJson, renderChatText } from './chat-render'
-import { listChatMediaFiles, readChatDatabaseFile } from './chat-storage'
+import { findChatDatabaseFile, listChatMediaFiles } from './chat-storage'
 
 const UNKNOWN_FILE_TYPE = { ext: 'bin', mime: 'application/octet-stream' }
 
@@ -40,19 +41,20 @@ export async function buildArchive(
     if (!chats.length) throw new Error(STALE_BACKUP_MESSAGE)
 
     const isSingle = chats.length === 1
-    const files: Zippable = {}
-    for (const [index, chat] of chats.entries()) {
-        onProgress?.({ current: index + 1, total: chats.length })
-        const folder = isSingle
-            ? ''
-            : `${toSlug(chat.name)}-${chat.id.replaceAll(/\D/g, '').slice(-6)}/`
-        await addChatFiles({ chat, db, files, folder, includeMedia })
-    }
+    const archive = await zipToBlob(async zip => {
+        for (const [index, chat] of chats.entries()) {
+            onProgress?.({ current: index + 1, total: chats.length })
+            const folder = isSingle
+                ? ''
+                : `${toSlug(chat.name)}-${chat.id.replaceAll(/\D/g, '').slice(-6)}/`
+            await addChatFiles({ chat, db, folder, includeMedia, zip })
+        }
+    })
 
     const name = isSingle
         ? `x-chat-${toSlug(chats[0]?.name ?? '')}-${today()}.zip`
         : `x-chats-${today()}.zip`
-    return { archive: zipSync(files), name }
+    return { archive, name }
 }
 
 export async function exportChats(
@@ -68,9 +70,7 @@ export async function exportChats(
         db.close()
     }
 
-    const url = URL.createObjectURL(
-        new Blob([result.archive], { type: 'application/zip' })
-    )
+    const url = URL.createObjectURL(result.archive)
     const link = Object.assign(document.createElement('a'), {
         download: result.name,
         href: url,
@@ -85,22 +85,21 @@ export async function exportChats(
 }
 
 export async function loadChatDatabase(): Promise<ChatDatabase> {
-    const { bytes, ownerId } = await readChatDatabaseFile()
-    return openChatDatabase(bytes, ownerId)
+    return openChatDatabaseFile(await findChatDatabaseFile())
 }
 
 async function addChatFiles({
     chat,
     db,
-    files,
     folder,
     includeMedia,
+    zip,
 }: {
     chat: ChatSummary
     db: ChatDatabase
-    files: Zippable
     folder: string
     includeMedia: boolean
+    zip: Zip
 }): Promise<void> {
     const media = new Map<string, ChatMediaRef>()
     if (includeMedia) {
@@ -112,31 +111,55 @@ async function addChatFiles({
             const { ext, mime } =
                 (await fileTypeFromBuffer(bytes)) ?? UNKNOWN_FILE_TYPE
             const path = `media/${messageId}.${ext}`
-            files[`${folder}${path}`] = [bytes, { level: 0 }]
+            // Photos and videos are already compressed: store them as they are.
+            addZipEntry(zip, new ZipPassThrough(`${folder}${path}`), bytes)
             media.set(messageId, { mime, path })
         }
     }
 
     const messages = db.getMessages(chat.id)
-    files[`${folder}chat.html`] = strToU8(renderChatHtml(chat, messages, media))
-    files[`${folder}chat.json`] = strToU8(renderChatJson(chat, messages, media))
-    files[`${folder}_chat.txt`] = strToU8(renderChatText(messages, media))
+    const addText = (path: string, text: string) => {
+        addZipEntry(zip, new ZipDeflate(`${folder}${path}`), strToU8(text))
+    }
+    addText('chat.html', renderChatHtml(chat, messages, media))
+    addText('chat.json', renderChatJson(chat, messages, media))
+    addText('_chat.txt', renderChatText(messages, media))
+}
+
+function addZipEntry(
+    zip: Zip,
+    entry: ZipDeflate | ZipPassThrough,
+    bytes: Uint8Array
+): void {
+    zip.add(entry)
+    entry.push(bytes, true)
 }
 
 async function loadSavedChatDatabase(
     messageIds: string[]
 ): Promise<ChatDatabase> {
     const requestedAt = Date.now()
+    let checkedModifiedAt: number | undefined
     window.dispatchEvent(new CustomEvent(X_SAVE_EVENT))
     return pWaitFor(
         async () => {
-            const { bytes, modifiedAt, ownerId } = await readChatDatabaseFile()
-            const db = await openChatDatabase(bytes, ownerId)
-            const isSaved =
-                modifiedAt >= requestedAt ||
+            const latest = await findChatDatabaseFile()
+            const modifiedAt = latest.file.lastModified
+            const isNewer = modifiedAt >= requestedAt
+            const isTimedOut = Date.now() - requestedAt >= SAVE_WAIT_TIMEOUT_MS
+            // Opening the database copies the whole file, so only do it when the answer can change.
+            const canHaveMessages =
+                messageIds.length > 0 && modifiedAt !== checkedModifiedAt
+            if (!isNewer && !isTimedOut && !canHaveMessages) return false
+            checkedModifiedAt = modifiedAt
+
+            const db = await openChatDatabaseFile(latest)
+            if (
+                isNewer ||
                 (messageIds.length > 0 && db.hasMessages(messageIds))
-            if (isSaved) return pWaitFor.resolveWith(db)
-            if (Date.now() - requestedAt >= SAVE_WAIT_TIMEOUT_MS) {
+            )
+                return pWaitFor.resolveWith(db)
+            if (isTimedOut) {
                 if (messageIds.length > 0) {
                     db.close()
                     throw new Error(STALE_BACKUP_MESSAGE)
@@ -148,4 +171,34 @@ async function loadSavedChatDatabase(
         },
         { interval: SAVE_POLL_INTERVAL_MS }
     )
+}
+
+async function openChatDatabaseFile({
+    file,
+    ownerId,
+}: ChatDatabaseFile): Promise<ChatDatabase> {
+    return openChatDatabase(new Uint8Array(await file.arrayBuffer()), ownerId)
+}
+
+/**
+ * Builds the zip with fflate's streaming Zip, so each file is written as soon as it is read
+ * instead of holding every input and one contiguous output buffer at once. The chunks go into
+ * a Blob, which the browser can keep out of the page's heap.
+ */
+async function zipToBlob(addFiles: (zip: Zip) => Promise<void>): Promise<Blob> {
+    const zip = new Zip()
+    const parts: Blob[] = []
+    const archive = new Promise<Blob>((resolve, reject) => {
+        zip.ondata = (error, chunk, final) => {
+            if (error) {
+                reject(error)
+                return
+            }
+            parts.push(new Blob([chunk]))
+            if (final) resolve(new Blob(parts, { type: 'application/zip' }))
+        }
+    })
+    await addFiles(zip)
+    zip.end()
+    return archive
 }

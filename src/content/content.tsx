@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import {
     broadcastProgress,
     type ContentMessage,
+    contentMessageSchema,
     type ExportChatsResponse,
     getErrorMessage,
 } from '@/lib/chrome-messaging'
@@ -46,8 +47,10 @@ function registerPropertyRules(): void {
 }
 
 chrome.runtime.onMessage.addListener(
-    (message: ContentMessage, _sender, sendResponse) => {
-        handleMessage(message)
+    (message: unknown, _sender, sendResponse) => {
+        const parsed = contentMessageSchema.safeParse(message)
+        if (!parsed.success) return false
+        handleMessage(parsed.data)
             .then(sendResponse)
             .catch((error: unknown) => {
                 sendResponse({ error: getErrorMessage(error) })
