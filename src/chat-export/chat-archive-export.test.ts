@@ -55,8 +55,8 @@ describe('exportChats', () => {
         vi.mocked(findChatDatabaseFile).mockResolvedValue(
             databaseFile(bytes, NOW.getTime() + 1)
         )
-        const name = await exportChats(['100:200'], false)
-        expect(name).toBe('x-chat-alice-2026-11-19.zip')
+        const { fileName } = await exportChats(['100:200'], false)
+        expect(fileName).toBe('x-chat-alice-2026-11-19.zip')
     })
 
     it('polls until X has saved a newer database and reads only that one', async () => {
@@ -82,11 +82,8 @@ describe('exportChats', () => {
         const pending = exportChats(['100:200'], false, {
             requiredMessageIds: ['not-yet-saved'],
         })
-        const assertion = expect(pending).rejects.toThrow(
-            "not in X's local backup"
-        )
         await vi.advanceTimersByTimeAsync(11_000)
-        await assertion
+        await pending
         expect(readBytes).toHaveBeenCalledTimes(2)
     })
 
@@ -96,21 +93,24 @@ describe('exportChats', () => {
         read.mockResolvedValue(databaseFile(bytes, 1))
         const pending = exportChats(['100:200'], false)
         await vi.advanceTimersByTimeAsync(11_000)
-        await expect(pending).resolves.toBe('x-chat-alice-2026-11-19.zip')
+        await expect(pending).resolves.toEqual({
+            fileName: 'x-chat-alice-2026-11-19.zip',
+            missingMessages: 0,
+        })
     })
 
-    it('fails instead of exporting a stale database that lacks the visible messages', async () => {
+    it('exports the saved messages and counts the visible ones the backup lacks', async () => {
         const bytes = await bytesPromise
         vi.mocked(findChatDatabaseFile).mockResolvedValue(
             databaseFile(bytes, 1)
         )
         const pending = exportChats(['100:200'], false, {
-            requiredMessageIds: ['not-yet-saved'],
+            requiredMessageIds: ['m1', 'not-yet-saved'],
         })
-        const assertion = expect(pending).rejects.toThrow(
-            "not in X's local backup"
-        )
         await vi.advanceTimersByTimeAsync(11_000)
-        await assertion
+        await expect(pending).resolves.toEqual({
+            fileName: 'x-chat-alice-2026-11-19.zip',
+            missingMessages: 1,
+        })
     })
 })

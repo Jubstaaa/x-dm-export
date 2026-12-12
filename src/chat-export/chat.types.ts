@@ -6,7 +6,7 @@ export interface ChatArchive {
 export interface ChatDatabase {
     close: () => void
     getMessages: (chatId: string) => ChatMessage[]
-    hasMessages: (messageIds: string[]) => boolean
+    countMissingMessages: (messageIds: string[]) => number
     listChats: () => ChatSummary[]
     owner: ChatUser
 }
@@ -77,4 +77,10 @@ export interface ExportProgress {
 
 export type ExportProgressHandler = (progress: ExportProgress) => void
 
-export type ExportStatus = 'done' | 'error' | 'exporting' | 'idle'
+export interface ExportResult {
+    fileName: string
+    /** Messages shown on the page that X's saved backup did not contain when the wait ended. */
+    missingMessages: number
+}
+
+export type ExportStatus = 'done' | 'error' | 'exporting' | 'idle' | 'warning'

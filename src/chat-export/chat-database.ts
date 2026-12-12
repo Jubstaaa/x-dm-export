@@ -92,15 +92,16 @@ const storedEntry = z.pipe(
 
 type GetUser = (id: string) => ChatUser
 
-function hasAllMessages(db: Database, messageIds: string[]): boolean {
-    if (!messageIds.length) return true
+function countMissingMessages(db: Database, messageIds: string[]): number {
+    const unique = [...new Set(messageIds)]
+    if (!unique.length) return 0
     const [row] = queryAll(
         db,
         `SELECT COUNT(*) AS count FROM dm_entry
-         WHERE entry_id IN (${messageIds.map(() => '?').join(', ')})`,
-        messageIds
+         WHERE entry_id IN (${unique.map(() => '?').join(', ')})`,
+        unique
     )
-    return Number(row?.count) === new Set(messageIds).size
+    return unique.length - Number(row?.count)
 }
 
 function loadChatSummaries(
@@ -266,7 +267,8 @@ export async function openChatDatabase(
             db.close()
         },
         getMessages: chatId => loadMessages(db, chatId, ownerId, getUser),
-        hasMessages: messageIds => hasAllMessages(db, messageIds),
+        countMissingMessages: messageIds =>
+            countMissingMessages(db, messageIds),
         listChats: () => loadChatSummaries(db, ownerId, groupMembers, getUser),
         owner: getUser(ownerId),
     }

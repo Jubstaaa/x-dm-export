@@ -35,7 +35,7 @@ async function handleMessage(message: ContentMessage): Promise<unknown> {
     }
     return exportChats(message.chatIds, message.includeMedia, {
         onProgress: broadcastProgress,
-    }).then(fileName => ({ fileName }) satisfies ExportChatsResponse)
+    }).then(({ fileName }) => ({ fileName }) satisfies ExportChatsResponse)
 }
 
 function registerPropertyRules(): void {

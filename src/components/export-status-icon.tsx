@@ -9,11 +9,13 @@ const STATUS_ICONS = {
     error: AlertIcon,
     exporting: SpinnerIcon,
     idle: DownloadIcon,
+    warning: AlertIcon,
 }
 
 const STATUS_COLORS: Partial<Record<ExportStatus, string>> = {
     done: '#1d9bf0',
     error: '#f4212e',
+    warning: '#ffad1f',
 }
 
 export function ExportStatusIcon({

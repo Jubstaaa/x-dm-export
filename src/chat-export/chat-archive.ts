@@ -11,6 +11,7 @@ import type {
     ChatSummary,
     ExportOptions,
     ExportProgressHandler,
+    ExportResult,
 } from './chat.types'
 
 import { openChatDatabase } from './chat-database'
@@ -27,7 +28,7 @@ const SAVE_WAIT_TIMEOUT_MS = 10_000
 const SAVE_POLL_INTERVAL_MS = 500
 
 const STALE_BACKUP_MESSAGE =
-    "This chat is not in X's local backup yet. Open the chat, scroll up through it, wait a few seconds and try again."
+    "X hasn't saved this chat on this device yet. Keep the chat open for a few seconds and try again."
 
 const today = () => new Date().toLocaleDateString('sv-SE')
 
@@ -61,8 +62,9 @@ export async function exportChats(
     chatIds: string[],
     includeMedia: boolean,
     { onProgress, requiredMessageIds = [] }: ExportOptions = {}
-): Promise<string> {
+): Promise<ExportResult> {
     const db = await loadSavedChatDatabase(requiredMessageIds)
+    const missingMessages = db.countMissingMessages(requiredMessageIds)
     let result: ChatArchive
     try {
         result = await buildArchive(db, chatIds, includeMedia, onProgress)
@@ -81,7 +83,7 @@ export async function exportChats(
     setTimeout(() => {
         URL.revokeObjectURL(url)
     }, 60_000)
-    return result.name
+    return { fileName: result.name, missingMessages }
 }
 
 export async function loadChatDatabase(): Promise<ChatDatabase> {
@@ -154,18 +156,11 @@ async function loadSavedChatDatabase(
             checkedModifiedAt = modifiedAt
 
             const db = await openChatDatabaseFile(latest)
-            if (
-                isNewer ||
-                (messageIds.length > 0 && db.hasMessages(messageIds))
-            )
+            const hasVisibleMessages =
+                messageIds.length > 0 &&
+                db.countMissingMessages(messageIds) === 0
+            if (isNewer || hasVisibleMessages || isTimedOut)
                 return pWaitFor.resolveWith(db)
-            if (isTimedOut) {
-                if (messageIds.length > 0) {
-                    db.close()
-                    throw new Error(STALE_BACKUP_MESSAGE)
-                }
-                return pWaitFor.resolveWith(db)
-            }
             db.close()
             return false
         },
