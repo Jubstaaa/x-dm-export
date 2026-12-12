@@ -1,19 +1,24 @@
 import type { ChatDatabaseFile, ChatMediaFile } from './chat.types'
 
 const CHAT_DATABASE_FILE = /^chat_(\d+)\.db$/
+const MISSING_DATABASE_MESSAGE =
+    "X hasn't saved chats for the signed-in account on this device yet. Open a chat on x.com and try again."
+
+const singleOwner = (ownerIds: string[]) =>
+    ownerIds.length === 1 ? ownerIds[0] : undefined
 
 export async function findChatDatabaseFile(): Promise<ChatDatabaseFile> {
     const backups = await getDirectory(['backups'])
-    let latest: ChatDatabaseFile | null = null
+    const ownerIds: string[] = []
     for await (const [name, handle] of backups.entries()) {
-        const match = CHAT_DATABASE_FILE.exec(name)
-        if (handle.kind !== 'file' || !match) continue
-        const file = await handle.getFile()
-        if (!latest || file.lastModified > latest.file.lastModified)
-            latest = { file, ownerId: match[1] ?? '' }
+        const ownerId = CHAT_DATABASE_FILE.exec(name)?.[1]
+        if (handle.kind === 'file' && ownerId) ownerIds.push(ownerId)
     }
-    if (!latest) throw new Error('No chat database found')
-    return latest
+    const ownerId = getSignedInUserId() ?? singleOwner(ownerIds)
+    if (!ownerId || !ownerIds.includes(ownerId))
+        throw new Error(MISSING_DATABASE_MESSAGE)
+    const handle = await backups.getFileHandle(`chat_${ownerId}.db`)
+    return { file: await handle.getFile(), ownerId }
 }
 
 export async function listChatMediaFiles(
@@ -54,4 +59,13 @@ async function getDirectory(
     for (const name of path)
         directory = await directory.getDirectoryHandle(name)
     return directory
+}
+
+function getSignedInUserId(): null | string {
+    const twid = document.cookie
+        .split('; ')
+        .find(cookie => cookie.startsWith('twid='))
+        ?.slice('twid='.length)
+    if (!twid) return null
+    return /u=(\d+)/.exec(decodeURIComponent(twid))?.[1] ?? null
 }

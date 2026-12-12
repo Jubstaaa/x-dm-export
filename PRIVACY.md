@@ -1,6 +1,6 @@
 # DM Export for X Privacy Policy
 
-**Last updated:** 2026-12-11
+**Last updated:** 2026-12-12
 
 DM Export for X is a Chrome extension that exports your X (Twitter) direct messages to files on your computer. This policy describes what data it handles.
 
@@ -14,6 +14,7 @@ When you click an export button, the extension reads, on `x.com` only:
 
 - The chat database that X's web app stores in your browser's Origin Private File System: conversations, messages, senders, reactions and attachment records
 - The media files X's web app has already decrypted and stored next to that database
+- The account id in X's `twid` cookie, so that it opens the chat database of the account you are signed in to and not another account's
 
 It does not read the tables X uses to store encryption keys.
 
