@@ -2,7 +2,7 @@ type OnHeaderButton = (button: HTMLButtonElement) => void
 
 const BUTTON_MARKER = 'data-x-dm-export'
 const MORE_BUTTON = '[data-testid="dm-conversation-more-button"]'
-const POLL_INTERVAL_MS = 1000
+const OBSERVE_TREE: MutationObserverInit = { childList: true, subtree: true }
 
 export function getButtonSlot(button: HTMLElement): HTMLElement {
     return button.querySelector<HTMLElement>('.x-button-slot') ?? button
@@ -43,24 +43,27 @@ export function getVisibleMessageIds(): string[] {
 }
 
 export function watchChatHeader(onHeaderButton: OnHeaderButton): void {
-    setInterval(() => {
+    let scheduled = false
+    let observedRoot: null | ShadowRoot = null
+    const shadowObserver = new MutationObserver(schedule)
+    const check = () => {
+        scheduled = false
         if (!getCurrentChatId()) return
-        const moreButton = findChatShadowRoot()?.querySelector(MORE_BUTTON)
-        const moreWrapper = moreButton?.parentElement
-        const actions = moreWrapper?.parentElement
-        if (
-            !moreWrapper ||
-            !actions ||
-            actions.querySelector(`[${BUTTON_MARKER}]`)
-        ) {
-            return
+        const root = findChatShadowRoot()
+        if (root !== observedRoot) {
+            shadowObserver.disconnect()
+            if (root) shadowObserver.observe(root, OBSERVE_TREE)
+            observedRoot = root
         }
-        const created = createHeaderButton(moreWrapper)
-        if (!created) return
-        const { button, element } = created
-        actions.insertBefore(element, moreWrapper)
-        onHeaderButton(button)
-    }, POLL_INTERVAL_MS)
+        insertHeaderButton(root, onHeaderButton)
+    }
+    function schedule() {
+        if (scheduled) return
+        scheduled = true
+        requestAnimationFrame(check)
+    }
+    new MutationObserver(schedule).observe(document.body, OBSERVE_TREE)
+    check()
 }
 
 function createHeaderButton(template: Element): null | {
@@ -91,4 +94,18 @@ function findChatShadowRoot(): null | ShadowRoot {
         )
     }
     return chatHost?.shadowRoot ?? null
+}
+
+function insertHeaderButton(
+    root: null | ShadowRoot,
+    onHeaderButton: OnHeaderButton
+): void {
+    const moreWrapper = root?.querySelector(MORE_BUTTON)?.parentElement
+    const actions = moreWrapper?.parentElement
+    if (!moreWrapper || !actions || actions.querySelector(`[${BUTTON_MARKER}]`))
+        return
+    const created = createHeaderButton(moreWrapper)
+    if (!created) return
+    actions.insertBefore(created.element, moreWrapper)
+    onHeaderButton(created.button)
 }

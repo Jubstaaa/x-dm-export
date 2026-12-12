@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { getCurrentChatId, isDarkPage } from './x-chat-page'
+import { getCurrentChatId, isDarkPage, watchChatHeader } from './x-chat-page'
 
 function visit(path: string) {
     history.replaceState(null, '', path)
@@ -10,6 +10,7 @@ function visit(path: string) {
 afterEach(() => {
     visit('/')
     document.body.removeAttribute('style')
+    document.body.replaceChildren()
 })
 
 describe('getCurrentChatId', () => {
@@ -43,5 +44,41 @@ describe('isDarkPage', () => {
     it('treats a light background as light', () => {
         document.body.style.backgroundColor = 'rgb(255, 255, 255)'
         expect(isDarkPage()).toBe(false)
+    })
+})
+
+function renderHeader(root: ShadowRoot) {
+    const actions = document.createElement('div')
+    const moreWrapper = document.createElement('div')
+    const moreButton = document.createElement('button')
+    moreButton.dataset.testid = 'dm-conversation-more-button'
+    moreWrapper.append(moreButton)
+    actions.append(moreWrapper)
+    root.replaceChildren(actions)
+}
+
+describe('watchChatHeader', () => {
+    it('adds the button again when the header re-renders inside the chat shadow root', async () => {
+        visit('/i/chat/100-200')
+        const main = document.createElement('main')
+        const host = document.createElement('div')
+        main.append(host)
+        const root = host.attachShadow({ mode: 'open' })
+        const onHeaderButton = vi.fn()
+        watchChatHeader(onHeaderButton)
+
+        document.body.append(main)
+        renderHeader(root)
+        await vi.waitFor(() => {
+            expect(onHeaderButton).toHaveBeenCalledTimes(1)
+        })
+
+        renderHeader(root)
+        await vi.waitFor(() => {
+            expect(onHeaderButton).toHaveBeenCalledTimes(2)
+        })
+        expect(root.querySelector('[data-x-dm-export] button')).toBe(
+            onHeaderButton.mock.calls[1]?.[0]
+        )
     })
 })
