@@ -29,7 +29,7 @@ export default defineManifest(({ mode }) => ({
     },
     content_scripts: [
         {
-            js: ['src/content/content.tsx'],
+            js: ['src/content/content.ts'],
             matches: ['https://x.com/*'],
             run_at: 'document_idle',
         },
