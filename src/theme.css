@@ -10,7 +10,6 @@
     --popover: #ffffff;
     --popover-foreground: #0f1419;
     --primary: #1d9bf0;
-    /* White on X blue is 3:1, so primary pills keep their labels bold and at least 18.66px (AA large text). */
     --primary-foreground: #ffffff;
     --primary-hover: #1a8cd8;
     --secondary: #eff3f4;
@@ -21,7 +20,6 @@
     --accent-foreground: #0f1419;
     --destructive: #f4212e;
     --border: #eff3f4;
-    /* Checkbox and switch outlines need 3:1 against the page (WCAG 1.4.11). */
     --input: #536471;
     --ring: #1d9bf0;
 }
@@ -36,7 +34,6 @@
     --secondary: #202327;
     --secondary-foreground: #e7e9ea;
     --muted: #16181c;
-    /* X's dim-theme grey: #71767b drops below 4.5:1 on the #202327 search field. */
     --muted-foreground: #8b98a5;
     --accent: #181919;
     --accent-foreground: #e7e9ea;

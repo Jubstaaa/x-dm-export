@@ -51,7 +51,6 @@ jobs:
                   if-no-files-found: error
                   retention-days: 7
 
-            # release-please already created the release with its notes: only attach the package.
             - name: Attach package to the release
               env:
                   GH_TOKEN: ${{ github.token }}
