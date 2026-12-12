@@ -113,7 +113,6 @@ async function addChatFiles({
             const { ext, mime } =
                 (await fileTypeFromBuffer(bytes)) ?? UNKNOWN_FILE_TYPE
             const path = `media/${messageId}.${ext}`
-            // Photos and videos are already compressed: store them as they are.
             addZipEntry(zip, new ZipPassThrough(`${folder}${path}`), bytes)
             media.set(messageId, { mime, path })
         }
@@ -149,7 +148,6 @@ async function loadSavedChatDatabase(
             const modifiedAt = latest.file.lastModified
             const isNewer = modifiedAt >= requestedAt
             const isTimedOut = Date.now() - requestedAt >= SAVE_WAIT_TIMEOUT_MS
-            // Opening the database copies the whole file, so only do it when the answer can change.
             const canHaveMessages =
                 messageIds.length > 0 && modifiedAt !== checkedModifiedAt
             if (!isNewer && !isTimedOut && !canHaveMessages) return false
@@ -175,11 +173,6 @@ async function openChatDatabaseFile({
     return openChatDatabase(new Uint8Array(await file.arrayBuffer()), ownerId)
 }
 
-/**
- * Builds the zip with fflate's streaming Zip, so each file is written as soon as it is read
- * instead of holding every input and one contiguous output buffer at once. The chunks go into
- * a Blob, which the browser can keep out of the page's heap.
- */
 async function zipToBlob(addFiles: (zip: Zip) => Promise<void>): Promise<Blob> {
     const zip = new Zip()
     const parts: Blob[] = []
