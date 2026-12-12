@@ -1,5 +1,5 @@
-import { strToU8, Zip, ZipDeflate, ZipPassThrough } from 'fflate'
-import { fileTypeFromBuffer } from 'file-type'
+import { downloadZip } from 'client-zip'
+import { fileTypeFromBlob } from 'file-type'
 import pWaitFor from 'p-wait-for'
 import slugify from 'slugify'
 
@@ -17,6 +17,12 @@ import type {
 import { openChatDatabase } from './chat-database'
 import { renderChatHtml, renderChatJson, renderChatText } from './chat-render'
 import { findChatDatabaseFile, listChatMediaFiles } from './chat-storage'
+
+interface ZipEntry {
+    compress?: boolean
+    input: File | string
+    name: string
+}
 
 const UNKNOWN_FILE_TYPE = { ext: 'bin', mime: 'application/octet-stream' }
 
@@ -42,15 +48,16 @@ export async function buildArchive(
     if (!chats.length) throw new Error(STALE_BACKUP_MESSAGE)
 
     const isSingle = chats.length === 1
-    const archive = await zipToBlob(async zip => {
+    async function* entries(): AsyncGenerator<ZipEntry> {
         for (const [index, chat] of chats.entries()) {
             onProgress?.({ current: index + 1, total: chats.length })
             const folder = isSingle
                 ? ''
                 : `${toSlug(chat.name)}-${chat.id.replaceAll(/\D/g, '').slice(-6)}/`
-            await addChatFiles({ chat, db, folder, includeMedia, zip })
+            yield* chatEntries({ chat, db, folder, includeMedia })
         }
-    })
+    }
+    const archive = await downloadZip(entries()).blob()
 
     const name = isSingle
         ? `x-chat-${toSlug(chats[0]?.name ?? '')}-${today()}.zip`
@@ -90,50 +97,40 @@ export async function loadChatDatabase(): Promise<ChatDatabase> {
     return openChatDatabaseFile(await findChatDatabaseFile())
 }
 
-async function addChatFiles({
+async function* chatEntries({
     chat,
     db,
     folder,
     includeMedia,
-    zip,
 }: {
     chat: ChatSummary
     db: ChatDatabase
     folder: string
     includeMedia: boolean
-    zip: Zip
-}): Promise<void> {
+}): AsyncGenerator<ZipEntry> {
     const media = new Map<string, ChatMediaRef>()
     if (includeMedia) {
         for (const { file, messageId } of await listChatMediaFiles(
             db.owner.id,
             chat.id
         )) {
-            const bytes = new Uint8Array(await file.arrayBuffer())
             const { ext, mime } =
-                (await fileTypeFromBuffer(bytes)) ?? UNKNOWN_FILE_TYPE
+                (await fileTypeFromBlob(file)) ?? UNKNOWN_FILE_TYPE
             const path = `media/${messageId}.${ext}`
-            addZipEntry(zip, new ZipPassThrough(`${folder}${path}`), bytes)
+            yield { input: file, name: `${folder}${path}` }
             media.set(messageId, { mime, path })
         }
     }
 
     const messages = db.getMessages(chat.id)
-    const addText = (path: string, text: string) => {
-        addZipEntry(zip, new ZipDeflate(`${folder}${path}`), strToU8(text))
-    }
-    addText('chat.html', renderChatHtml(chat, messages, media))
-    addText('chat.json', renderChatJson(chat, messages, media))
-    addText('_chat.txt', renderChatText(messages, media))
-}
-
-function addZipEntry(
-    zip: Zip,
-    entry: ZipDeflate | ZipPassThrough,
-    bytes: Uint8Array
-): void {
-    zip.add(entry)
-    entry.push(bytes, true)
+    const text = (path: string, input: string): ZipEntry => ({
+        compress: true,
+        input,
+        name: `${folder}${path}`,
+    })
+    yield text('chat.html', renderChatHtml(chat, messages, media))
+    yield text('chat.json', renderChatJson(chat, messages, media))
+    yield text('_chat.txt', renderChatText(messages, media))
 }
 
 async function loadSavedChatDatabase(
@@ -171,22 +168,4 @@ async function openChatDatabaseFile({
     ownerId,
 }: ChatDatabaseFile): Promise<ChatDatabase> {
     return openChatDatabase(new Uint8Array(await file.arrayBuffer()), ownerId)
-}
-
-async function zipToBlob(addFiles: (zip: Zip) => Promise<void>): Promise<Blob> {
-    const zip = new Zip()
-    const parts: Blob[] = []
-    const archive = new Promise<Blob>((resolve, reject) => {
-        zip.ondata = (error, chunk, final) => {
-            if (error) {
-                reject(error)
-                return
-            }
-            parts.push(new Blob([chunk]))
-            if (final) resolve(new Blob(parts, { type: 'application/zip' }))
-        }
-    })
-    await addFiles(zip)
-    zip.end()
-    return archive
 }
