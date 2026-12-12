@@ -79,7 +79,6 @@ export type ExportProgressHandler = (progress: ExportProgress) => void
 
 export interface ExportResult {
     fileName: string
-    /** Messages shown on the page that X's saved backup did not contain when the wait ended. */
     missingMessages: number
 }
 
