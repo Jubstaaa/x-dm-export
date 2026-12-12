@@ -7,8 +7,8 @@
       "dependencies": {
         "cbor-x": "^1.6.9",
         "class-variance-authority": "^0.7.1",
+        "client-zip": "^2.6.0",
         "clsx": "^2.1.1",
-        "fflate": "^0.8.3",
         "file-type": "^22.3.0",
         "lucide-react": "^1.76.0",
         "p-wait-for": "^7.0.0",
@@ -40,6 +40,7 @@
         "eslint": "^10.15.0",
         "eslint-plugin-react-hooks": "^7.1.1",
         "eslint-plugin-react-refresh": "^0.5.8",
+        "fflate": "^0.8.3",
         "happy-dom": "^21.0.4",
         "jscpd": "^5.4.3",
         "knip": "^6.47.0",
@@ -648,6 +649,8 @@
     "ci-info": ["ci-info@4.5.0", "", {}, "sha512-d1uM8k5UZEyPza1n/MG3ko8nKupKN0KJpFsipgPcgaCCvV+IqIfJ+NzTjetlLM+UcXZx3+cLrNr76+eAO7G1Mw=="],
 
     "class-variance-authority": ["class-variance-authority@0.7.1", "", { "dependencies": { "clsx": "^2.1.1" } }, "sha512-Ka+9Trutv7G8M6WT6SeiRWz792K5qEqIGEGzXKhAE6xOWAY6pPH8U+9IY3oCMv6kqTmLsv7Xh/2w2RigkePMsg=="],
+
+    "client-zip": ["client-zip@2.6.0", "", {}, "sha512-+JDh9eDN24rK1Bk/5zR8jQsiHV7NODTBXgJlvZIdAHGQzZdx9YS3zQegT8i/0Enf0gYIoHABIoaq4FCZzf+/+g=="],
 
     "clsx": ["clsx@2.1.1", "", {}, "sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA=="],
 
