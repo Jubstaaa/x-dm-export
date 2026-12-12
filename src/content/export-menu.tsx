@@ -5,6 +5,7 @@ import { ExportStatusIcon } from '@/components/export-status-icon'
 import { Menu, MenuAnchor, MenuContent, MenuItem } from '@/components/ui/menu'
 import { MediaIcon, TextIcon } from '@/components/x-icons'
 
+import { ExportNoticePopover } from './export-notice'
 import { useExportChat } from './use-export-chat'
 import { getButtonSlot, updateHeaderButton } from './x-chat-page'
 
@@ -23,7 +24,8 @@ export function ExportMenu({ anchor, portalContainer }: ExportMenuProps) {
     const closeMenu = useCallback(() => {
         setIsOpen(false)
     }, [])
-    const { exportChat, resultTitle, status } = useExportChat(closeMenu)
+    const { dismissNotice, exportChat, notice, status } =
+        useExportChat(closeMenu)
 
     const anchorRef = useMemo(() => ({ current: anchor }), [anchor])
     const iconSlot = useMemo(() => getButtonSlot(anchor), [anchor])
@@ -39,11 +41,8 @@ export function ExportMenu({ anchor, portalContainer }: ExportMenuProps) {
     }, [anchor])
 
     useEffect(() => {
-        updateHeaderButton(anchor, {
-            disabled: status === 'exporting',
-            title: resultTitle ?? 'Export chat',
-        })
-    }, [anchor, resultTitle, status])
+        updateHeaderButton(anchor, { disabled: status === 'exporting' })
+    }, [anchor, status])
 
     useEffect(() => {
         anchor.setAttribute('aria-expanded', String(isOpen))
@@ -75,6 +74,12 @@ export function ExportMenu({ anchor, portalContainer }: ExportMenuProps) {
                     ))}
                 </MenuContent>
             </Menu>
+            <ExportNoticePopover
+                anchorRef={anchorRef}
+                container={portalContainer}
+                notice={notice}
+                onDismiss={dismissNotice}
+            />
         </>
     )
 }

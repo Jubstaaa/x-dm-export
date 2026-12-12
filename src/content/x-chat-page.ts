@@ -25,10 +25,9 @@ export function isDarkPage(): boolean {
 
 export function updateHeaderButton(
     button: HTMLButtonElement,
-    { disabled, title }: { disabled?: boolean; title?: string }
+    { disabled }: { disabled: boolean }
 ): void {
-    if (disabled !== undefined) button.disabled = disabled
-    if (title !== undefined) button.title = title
+    button.disabled = disabled
 }
 
 let chatHost: Element | undefined
@@ -80,7 +79,6 @@ function createHeaderButton(template: Element): null | {
     button.removeAttribute('aria-expanded')
     button.removeAttribute('aria-disabled')
     button.disabled = false
-    button.title = 'Export chat'
     button.setAttribute('aria-label', 'Export chat')
     getButtonSlot(button).replaceChildren()
     return { button, element }

@@ -245,11 +245,11 @@ describe('openChatDatabase', () => {
         db.close()
     })
 
-    it('reports whether every requested message is present', async () => {
+    it('counts the requested messages the database lacks', async () => {
         const db = await openFixture()
-        expect(db.hasMessages([])).toBe(true)
-        expect(db.hasMessages(['m1', 'm2', 'm1'])).toBe(true)
-        expect(db.hasMessages(['m1', 'missing'])).toBe(false)
+        expect(db.countMissingMessages([])).toBe(0)
+        expect(db.countMissingMessages(['m1', 'm2', 'm1'])).toBe(0)
+        expect(db.countMissingMessages(['m1', 'missing', 'gone'])).toBe(2)
         db.close()
     })
 

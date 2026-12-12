@@ -174,7 +174,7 @@ describe('buildArchive', () => {
     it('refuses chats that are not in the local database', async () => {
         const db = await openFixture()
         await expect(buildArchive(db, ['nope'], false)).rejects.toThrow(
-            "not in X's local backup"
+            "X hasn't saved this chat"
         )
         db.close()
     })
