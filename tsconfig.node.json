@@ -14,6 +14,7 @@
         "prettier.config.ts",
         "eslint.config.ts",
         ".dependency-cruiser.ts",
+        ".size-limit.ts",
         "vite.config.ts",
         "manifest.config.ts",
         "vitest.setup.ts"
