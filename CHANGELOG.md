@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.3.0](https://github.com/Jubstaaa/x-dm-export/compare/v0.2.1...v0.3.0) (2026-12-13)
+
+
+### Features
+
+* run local development in Docker ([#100](https://github.com/Jubstaaa/x-dm-export/issues/100)) ([d8c833d](https://github.com/Jubstaaa/x-dm-export/commit/d8c833dde631f86e3d865de536da958c44d8b86f))
+
+
+### Bug Fixes
+
+* export the signed-in account's chats, not the latest database ([#118](https://github.com/Jubstaaa/x-dm-export/issues/118)) ([59472a7](https://github.com/Jubstaaa/x-dm-export/commit/59472a77b6808eb78325b4e0d5f931d9ee7ebae4))
+* export what X has saved and show the result next to the button ([#113](https://github.com/Jubstaaa/x-dm-export/issues/113)) ([28449cc](https://github.com/Jubstaaa/x-dm-export/commit/28449ccf53f466dd408db4777db41299727556ed))
+* stream the export zip and stop re-reading an unchanged database ([#112](https://github.com/Jubstaaa/x-dm-export/issues/112)) ([42cbfdf](https://github.com/Jubstaaa/x-dm-export/commit/42cbfdfded53f642f256f26dac37b09ae7996d3c))
+* write ZIP64 archives so exports over 4 GiB open ([#117](https://github.com/Jubstaaa/x-dm-export/issues/117)) ([526aa3d](https://github.com/Jubstaaa/x-dm-export/commit/526aa3d653cd8765db66f4fa6e4ed2f2ec77ec4c))
+
+
+### Performance Improvements
+
+* load the export menu only when a chat header appears ([#120](https://github.com/Jubstaaa/x-dm-export/issues/120)) ([464bb00](https://github.com/Jubstaaa/x-dm-export/commit/464bb009f42d30cc79aac018e0c5406b39294090))
+* watch the chat header with MutationObserver instead of polling ([#119](https://github.com/Jubstaaa/x-dm-export/issues/119)) ([73f6dfb](https://github.com/Jubstaaa/x-dm-export/commit/73f6dfb443476e7f1f5af33f9039dfe2b40860b4))
+
 ## [0.2.1](https://github.com/Jubstaaa/x-dm-export/compare/v0.2.0...v0.2.1) (2026-12-05)
 
 
