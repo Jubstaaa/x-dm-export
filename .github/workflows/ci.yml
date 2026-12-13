@@ -4,7 +4,6 @@ on:
     pull_request:
     push:
         branches: [main]
-    workflow_call:
 
 permissions:
     contents: read
@@ -30,3 +29,17 @@ jobs:
             - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
               with:
                   jobs: ${{ toJSON(needs) }}
+
+    release:
+        needs: check
+        if: github.event_name == 'push'
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: write
+            pull-requests: write
+        steps:
+            - uses: Jubstaaa/deploy-actions/release-please@c2d64fc49b639925efbf86e91a8be51d53125382 # v8.2.0
+              with:
+                  client-id: ${{ vars.APP_CLIENT_ID }}
+                  private-key: ${{ secrets.APP_PRIVATE_KEY }}
