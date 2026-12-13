@@ -31,6 +31,7 @@ export function useChatExporter() {
     const { chats, owner, status, tabId } = useChatLoad()
     const [state, dispatch] = useReducer(popupReducer, initialPopupState)
     const { exportState, includeMedia, query, selectedIds } = state
+
     useExportProgress(dispatch)
 
     const filteredChats = useMemo(
@@ -61,13 +62,19 @@ export function useChatExporter() {
     }, [])
 
     const handleReloadTab = useCallback(() => {
-        if (tabId === null) return
+        if (tabId === null) {
+            return
+        }
+
         void chrome.tabs.reload(tabId)
         window.close()
     }, [tabId])
 
     const handleExport = useCallback(async () => {
-        if (tabId === null || !selectedIds.size) return
+        if (tabId === null || !selectedIds.size) {
+            return
+        }
+
         dispatch({
             exportState: {
                 current: 0,
@@ -81,6 +88,7 @@ export function useChatExporter() {
             includeMedia,
             type: 'EXPORT_CHATS',
         })
+
         if (!response) {
             dispatch({
                 exportState: {
@@ -90,15 +98,19 @@ export function useChatExporter() {
                 },
                 type: 'export-state',
             })
+
             return
         }
+
         if (isErrorResponse(response)) {
             dispatch({
                 exportState: { message: response.error, type: 'error' },
                 type: 'export-state',
             })
+
             return
         }
+
         dispatch({
             exportState: { fileName: response.fileName, type: 'done' },
             type: 'export-state',
@@ -139,23 +151,32 @@ function useChatLoad(): ChatLoad {
                 active: true,
                 currentWindow: true,
             })
+
             if (!tab?.id || !tab.url?.startsWith('https://x.com/')) {
                 setLoad(previous => ({ ...previous, status: 'not-on-x' }))
+
                 return
             }
+
             const tabId = tab.id
+
             setLoad(previous => ({ ...previous, tabId }))
             const response = await sendToTab(tabId, {
                 type: 'LIST_CHATS',
             })
+
             if (!response) {
                 setLoad(previous => ({ ...previous, status: 'reload-needed' }))
+
                 return
             }
+
             if (isErrorResponse(response)) {
                 setLoad(previous => ({ ...previous, status: 'no-database' }))
+
                 return
             }
+
             setLoad({
                 chats: response.chats,
                 owner: response.owner,
@@ -163,6 +184,7 @@ function useChatLoad(): ChatLoad {
                 tabId,
             })
         }
+
         void loadChats()
     }, [])
 
@@ -177,15 +199,20 @@ function useExportProgress(dispatch: (action: PopupAction) => void) {
                 message === null ||
                 !('type' in message) ||
                 message.type !== 'EXPORT_PROGRESS'
-            )
+            ) {
                 return
+            }
+
             const { progress } = message as ExportProgressMessage
+
             dispatch({
                 exportState: { ...progress, type: 'exporting' },
                 type: 'export-state',
             })
         }
+
         chrome.runtime.onMessage.addListener(handleProgress)
+
         return () => {
             chrome.runtime.onMessage.removeListener(handleProgress)
         }

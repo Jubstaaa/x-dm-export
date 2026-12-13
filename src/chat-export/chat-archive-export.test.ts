@@ -32,9 +32,9 @@ const stubDownload = () => {
         createObjectURL: vi.fn(() => 'blob:x'),
         revokeObjectURL: vi.fn(),
     })
-    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {
-        return
-    })
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(
+        () => undefined
+    )
 }
 
 beforeEach(() => {
@@ -52,21 +52,25 @@ afterEach(() => {
 describe('exportChats', () => {
     it('names the zip after the local calendar day', async () => {
         const bytes = await bytesPromise
+
         vi.mocked(findChatDatabaseFile).mockResolvedValue(
             databaseFile(bytes, NOW.getTime() + 1)
         )
         const { fileName } = await exportChats(['100:200'], false)
+
         expect(fileName).toBe('x-chat-alice-2026-11-19.zip')
     })
 
     it('polls until X has saved a newer database and reads only that one', async () => {
         const bytes = await bytesPromise
         const read = vi.mocked(findChatDatabaseFile)
+
         read.mockResolvedValueOnce(databaseFile(bytes, 1))
         read.mockResolvedValueOnce(databaseFile(bytes, 1))
         read.mockResolvedValue(databaseFile(bytes, NOW.getTime() + 5000))
         const readBytes = vi.spyOn(Blob.prototype, 'arrayBuffer')
         const pending = exportChats(['100:200'], false)
+
         await vi.advanceTimersByTimeAsync(1500)
         await pending
         expect(read).toHaveBeenCalledTimes(3)
@@ -75,6 +79,7 @@ describe('exportChats', () => {
 
     it('re-reads an unchanged database only at the timeout while looking for the visible messages', async () => {
         const bytes = await bytesPromise
+
         vi.mocked(findChatDatabaseFile).mockResolvedValue(
             databaseFile(bytes, 1)
         )
@@ -82,6 +87,7 @@ describe('exportChats', () => {
         const pending = exportChats(['100:200'], false, {
             requiredMessageIds: ['not-yet-saved'],
         })
+
         await vi.advanceTimersByTimeAsync(11_000)
         await pending
         expect(readBytes).toHaveBeenCalledTimes(2)
@@ -90,8 +96,10 @@ describe('exportChats', () => {
     it('exports the last database it saw once the wait times out', async () => {
         const bytes = await bytesPromise
         const read = vi.mocked(findChatDatabaseFile)
+
         read.mockResolvedValue(databaseFile(bytes, 1))
         const pending = exportChats(['100:200'], false)
+
         await vi.advanceTimersByTimeAsync(11_000)
         await expect(pending).resolves.toEqual({
             fileName: 'x-chat-alice-2026-11-19.zip',
@@ -101,12 +109,14 @@ describe('exportChats', () => {
 
     it('exports the saved messages and counts the visible ones the backup lacks', async () => {
         const bytes = await bytesPromise
+
         vi.mocked(findChatDatabaseFile).mockResolvedValue(
             databaseFile(bytes, 1)
         )
         const pending = exportChats(['100:200'], false, {
             requiredMessageIds: ['m1', 'not-yet-saved'],
         })
+
         await vi.advanceTimersByTimeAsync(11_000)
         await expect(pending).resolves.toEqual({
             fileName: 'x-chat-alice-2026-11-19.zip',

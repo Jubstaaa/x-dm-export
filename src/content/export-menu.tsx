@@ -34,7 +34,9 @@ export function ExportMenu({ anchor, portalContainer }: ExportMenuProps) {
         const handleClick = () => {
             setIsOpen(open => !open)
         }
+
         anchor.addEventListener('click', handleClick)
+
         return () => {
             anchor.removeEventListener('click', handleClick)
         }
@@ -51,7 +53,7 @@ export function ExportMenu({ anchor, portalContainer }: ExportMenuProps) {
     return (
         <>
             {createPortal(<ExportStatusIcon status={status} />, iconSlot)}
-            <Menu onOpenChange={setIsOpen} open={isOpen}>
+            <Menu open={isOpen} onOpenChange={setIsOpen}>
                 <MenuAnchor virtualRef={anchorRef} />
                 <MenuContent
                     container={portalContainer}

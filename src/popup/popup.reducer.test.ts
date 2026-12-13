@@ -49,8 +49,10 @@ describe('popupReducer', () => {
             chatId: 'a',
             type: 'toggle-chat',
         })
+
         expect([...on.selectedIds]).toEqual(['a'])
         const off = popupReducer(on, { chatId: 'a', type: 'toggle-chat' })
+
         expect(off.selectedIds.size).toBe(0)
     })
 
@@ -63,12 +65,14 @@ describe('popupReducer', () => {
             type: 'toggle-all',
             visibleChats: chats,
         })
+
         expect([...all.selectedIds].sort()).toEqual(['a', 'b', 'z'])
         expect(isEverySelected(chats, all.selectedIds)).toBe(true)
         const none = popupReducer(all, {
             type: 'toggle-all',
             visibleChats: chats,
         })
+
         expect([...none.selectedIds]).toEqual(['z'])
     })
 
@@ -81,6 +85,7 @@ describe('popupReducer', () => {
             query: 'x',
             type: 'set-query',
         })
+
         state = popupReducer(state, {
             includeMedia: false,
             type: 'set-include-media',

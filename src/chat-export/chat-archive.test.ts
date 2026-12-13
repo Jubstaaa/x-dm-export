@@ -59,6 +59,7 @@ async function openFixture() {
             { id: '300', screenName: 'bob' },
         ],
     })
+
     return openChatDatabase(bytes, OWNER)
 }
 
@@ -83,6 +84,7 @@ describe('buildArchive', () => {
     it('puts a single chat at the zip root and names the zip after it', async () => {
         const db = await openFixture()
         const { archive, name } = await buildArchive(db, ['100:200'], false)
+
         expect(name).toBe('x-chat-alice-smith-2026-11-19.zip')
         expect(Object.keys(await unzip(archive)).sort()).toEqual([
             '_chat.txt',
@@ -102,6 +104,7 @@ describe('buildArchive', () => {
             false,
             onProgress
         )
+
         expect(name).toBe('x-chats-2026-11-19.zip')
         expect(Object.keys(await unzip(archive)).sort()).toEqual([
             'alice-smith-100200/_chat.txt',
@@ -132,6 +135,7 @@ describe('buildArchive', () => {
         const db = await openFixture()
         const { archive } = await buildArchive(db, ['100:200'], true)
         const files = await unzip(archive)
+
         expect(Object.keys(files)).toEqual(
             expect.arrayContaining(['media/m1.jpg', 'media/m2.mp4'])
         )
@@ -145,6 +149,7 @@ describe('buildArchive', () => {
     it('transliterates non-Latin chat names instead of dropping them', async () => {
         const db = await openFixture()
         const { name } = await buildArchive(db, ['100:400'], false)
+
         expect(name).toBe('x-chat-ivan-petrov-2026-11-19.zip')
         db.close()
     })
@@ -165,6 +170,7 @@ describe('buildArchive', () => {
         const files = await unzip(
             (await buildArchive(db, ['100:200'], true)).archive
         )
+
         expect(Object.keys(files)).toEqual(
             expect.arrayContaining(['media/m1.webm', 'media/m2.bin'])
         )
@@ -173,6 +179,7 @@ describe('buildArchive', () => {
 
     it('refuses chats that are not in the local database', async () => {
         const db = await openFixture()
+
         await expect(buildArchive(db, ['nope'], false)).rejects.toThrow(
             "X hasn't saved this chat"
         )

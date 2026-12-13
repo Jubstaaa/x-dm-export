@@ -118,6 +118,7 @@ describe('renderChatJson', () => {
         const json = JSON.parse(renderChatJson(chat, messages, media)) as {
             messages: { media: unknown }[]
         }
+
         expect(json).toMatchObject({
             id: '1:2',
             name: 'Alice',
@@ -176,6 +177,7 @@ describe('renderChatHtml', () => {
             'text/html'
         )
         const links = [...doc.querySelectorAll('a.link')]
+
         expect(links.map(link => link.getAttribute('href'))).toEqual([
             'https://x.com/alice/status/1',
             'https://example.com/a',
@@ -191,6 +193,7 @@ describe('renderChatHtml', () => {
             new Map()
         )
         const doc = new DOMParser().parseFromString(hostile, 'text/html')
+
         expect(doc.querySelector('script')).toBeNull()
         expect(doc.querySelector('.bubble')?.textContent).toContain(
             '<script>alert(1)</script>'
@@ -216,6 +219,7 @@ describe('renderChatHtml', () => {
             ])
         )
         const doc = new DOMParser().parseFromString(hostile, 'text/html')
+
         expect(doc.querySelector('[onerror], [onplay]')).toBeNull()
         expect(doc.querySelector('header img')?.getAttribute('src')).toBe(
             hostileUser.avatarUrl
@@ -238,6 +242,7 @@ describe('renderChatHtml', () => {
             ])
         )
         const doc = new DOMParser().parseFromString(html, 'text/html')
+
         expect(
             doc.querySelector('main img')?.getAttribute('loading')
         ).toBeNull()
@@ -249,6 +254,7 @@ describe('renderChatHtml', () => {
     it('ships a print stylesheet that keeps text dark and bubbles coloured', () => {
         const style = readFileSync('src/chat-export/chat-html.css', 'utf8')
         const print = style.slice(style.indexOf('@media print'))
+
         expect(style).toContain('@media print')
         expect(print).toContain('--fg: #0f1419')
         expect(print).toContain('print-color-adjust: exact')

@@ -80,14 +80,14 @@ export function Popup() {
                         filteredChats={filteredChats}
                         includeMedia={includeMedia}
                         isAllSelected={isAllSelected}
+                        ownerId={owner?.id ?? ''}
+                        query={query}
+                        selectedIds={selectedIds}
                         onExport={() => void handleExport()}
                         onIncludeMediaChange={setIncludeMedia}
                         onQueryChange={setQuery}
                         onToggleAll={handleToggleAll}
                         onToggleChat={handleToggleChat}
-                        ownerId={owner?.id ?? ''}
-                        query={query}
-                        selectedIds={selectedIds}
                     />
                 )}
             </main>

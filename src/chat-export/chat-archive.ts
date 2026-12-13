@@ -45,23 +45,30 @@ export async function buildArchive(
     onProgress?: ExportProgressHandler
 ): Promise<ChatArchive> {
     const chats = db.listChats().filter(chat => chatIds.includes(chat.id))
-    if (!chats.length) throw new Error(STALE_BACKUP_MESSAGE)
+
+    if (!chats.length) {
+        throw new Error(STALE_BACKUP_MESSAGE)
+    }
 
     const isSingle = chats.length === 1
+
     async function* entries(): AsyncGenerator<ZipEntry> {
         for (const [index, chat] of chats.entries()) {
             onProgress?.({ current: index + 1, total: chats.length })
             const folder = isSingle
                 ? ''
                 : `${toSlug(chat.name)}-${chat.id.replaceAll(/\D/g, '').slice(-6)}/`
+
             yield* chatEntries({ chat, db, folder, includeMedia })
         }
     }
+
     const archive = await downloadZip(entries()).blob()
 
     const name = isSingle
         ? `x-chat-${toSlug(chats[0]?.name ?? '')}-${today()}.zip`
         : `x-chats-${today()}.zip`
+
     return { archive, name }
 }
 
@@ -73,6 +80,7 @@ export async function exportChats(
     const db = await loadSavedChatDatabase(requiredMessageIds)
     const missingMessages = db.countMissingMessages(requiredMessageIds)
     let result: ChatArchive
+
     try {
         result = await buildArchive(db, chatIds, includeMedia, onProgress)
     } finally {
@@ -84,12 +92,14 @@ export async function exportChats(
         download: result.name,
         href: url,
     })
+
     document.body.append(link)
     link.click()
     link.remove()
     setTimeout(() => {
         URL.revokeObjectURL(url)
     }, 60_000)
+
     return { fileName: result.name, missingMessages }
 }
 
@@ -109,6 +119,7 @@ async function* chatEntries({
     includeMedia: boolean
 }): AsyncGenerator<ZipEntry> {
     const media = new Map<string, ChatMediaRef>()
+
     if (includeMedia) {
         for (const { file, messageId } of await listChatMediaFiles(
             db.owner.id,
@@ -117,6 +128,7 @@ async function* chatEntries({
             const { ext, mime } =
                 (await fileTypeFromBlob(file)) ?? UNKNOWN_FILE_TYPE
             const path = `media/${messageId}.${ext}`
+
             yield { input: file, name: `${folder}${path}` }
             media.set(messageId, { mime, path })
         }
@@ -128,6 +140,7 @@ async function* chatEntries({
         input,
         name: `${folder}${path}`,
     })
+
     yield text('chat.html', renderChatHtml(chat, messages, media))
     yield text('chat.json', renderChatJson(chat, messages, media))
     yield text('_chat.txt', renderChatText(messages, media))
@@ -138,7 +151,9 @@ async function loadSavedChatDatabase(
 ): Promise<ChatDatabase> {
     const requestedAt = Date.now()
     let checkedModifiedAt: number | undefined
+
     window.dispatchEvent(new CustomEvent(X_SAVE_EVENT))
+
     return pWaitFor(
         async () => {
             const latest = await findChatDatabaseFile()
@@ -147,16 +162,24 @@ async function loadSavedChatDatabase(
             const isTimedOut = Date.now() - requestedAt >= SAVE_WAIT_TIMEOUT_MS
             const canHaveMessages =
                 messageIds.length > 0 && modifiedAt !== checkedModifiedAt
-            if (!isNewer && !isTimedOut && !canHaveMessages) return false
+
+            if (!isNewer && !isTimedOut && !canHaveMessages) {
+                return false
+            }
+
             checkedModifiedAt = modifiedAt
 
             const db = await openChatDatabaseFile(latest)
             const hasVisibleMessages =
                 messageIds.length > 0 &&
                 db.countMissingMessages(messageIds) === 0
-            if (isNewer || hasVisibleMessages || isTimedOut)
+
+            if (isNewer || hasVisibleMessages || isTimedOut) {
                 return pWaitFor.resolveWith(db)
+            }
+
             db.close()
+
             return false
         },
         { interval: SAVE_POLL_INTERVAL_MS }

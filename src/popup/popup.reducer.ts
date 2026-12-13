@@ -25,7 +25,11 @@ export const initialPopupState: PopupState = {
 
 export function filterChats(chats: ChatSummary[], query: string) {
     const needle = query.trim().toLowerCase()
-    if (!needle) return chats
+
+    if (!needle) {
+        return chats
+    }
+
     return chats.filter(
         chat =>
             chat.name.toLowerCase().includes(needle) ||
@@ -53,22 +57,34 @@ export function popupReducer(
             return { ...state, includeMedia: action.includeMedia }
         case 'set-query':
             return { ...state, query: action.query }
+
         case 'toggle-all': {
             const next = new Set(state.selectedIds)
             const shouldDeselect = isEverySelected(
                 action.visibleChats,
                 state.selectedIds
             )
+
             for (const chat of action.visibleChats) {
-                if (shouldDeselect) next.delete(chat.id)
-                else next.add(chat.id)
+                if (shouldDeselect) {
+                    next.delete(chat.id)
+                } else {
+                    next.add(chat.id)
+                }
             }
+
             return { ...state, selectedIds: next }
         }
+
         case 'toggle-chat': {
             const next = new Set(state.selectedIds)
-            if (next.has(action.chatId)) next.delete(action.chatId)
-            else next.add(action.chatId)
+
+            if (next.has(action.chatId)) {
+                next.delete(action.chatId)
+            } else {
+                next.add(action.chatId)
+            }
+
             return { ...state, selectedIds: next }
         }
     }

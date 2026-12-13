@@ -27,8 +27,12 @@ export function ExportNoticePopover({
     onDismiss: () => void
 }) {
     useEffect(() => {
-        if (notice?.tone !== 'done') return
+        if (notice?.tone !== 'done') {
+            return
+        }
+
         const timer = setTimeout(onDismiss, DONE_NOTICE_MS)
+
         return () => {
             clearTimeout(timer)
         }
@@ -36,10 +40,12 @@ export function ExportNoticePopover({
 
     return (
         <Popover.Root
+            open={notice !== null}
             onOpenChange={open => {
-                if (!open) onDismiss()
-            }}
-            open={notice !== null}>
+                if (!open) {
+                    onDismiss()
+                }
+            }}>
             <Popover.Anchor virtualRef={anchorRef} />
             <Popover.Portal container={container}>
                 <Popover.Content
@@ -50,11 +56,11 @@ export function ExportNoticePopover({
                         'dark:shadow-[0_0_15px_rgba(255,255,255,0.2),0_0_3px_1px_rgba(255,255,255,0.15)]',
                         notice && TONE_CLASSES[notice.tone]
                     )}
+                    role={notice?.tone === 'error' ? 'alert' : 'status'}
+                    sideOffset={8}
                     onOpenAutoFocus={event => {
                         event.preventDefault()
-                    }}
-                    role={notice?.tone === 'error' ? 'alert' : 'status'}
-                    sideOffset={8}>
+                    }}>
                     {notice?.text}
                 </Popover.Content>
             </Popover.Portal>

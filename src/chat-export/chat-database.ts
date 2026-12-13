@@ -18,10 +18,16 @@ type Row = Record<string, SqlValue>
 
 function queryAll(db: Database, sql: string, params: SqlValue[] = []): Row[] {
     const statement = db.prepare(sql)
+
     statement.bind(params)
     const rows: Row[] = []
-    while (statement.step()) rows.push(statement.getAsObject())
+
+    while (statement.step()) {
+        rows.push(statement.getAsObject())
+    }
+
     statement.free()
+
     return rows
 }
 
@@ -94,13 +100,18 @@ type GetUser = (id: string) => ChatUser
 
 function countMissingMessages(db: Database, messageIds: string[]): number {
     const unique = [...new Set(messageIds)]
-    if (!unique.length) return 0
+
+    if (!unique.length) {
+        return 0
+    }
+
     const [row] = queryAll(
         db,
         `SELECT COUNT(*) AS count FROM dm_entry
          WHERE entry_id IN (${unique.map(() => '?').join(', ')})`,
         unique
     )
+
     return unique.length - Number(row?.count)
 }
 
@@ -129,6 +140,7 @@ function loadChatSummaries(
         const id = String(row.id)
         const participants = memberIds(id).map(getUser)
         const others = participants.filter(user => user.id !== ownerId)
+
         return {
             firstAt: Number(row.first_at),
             id,
@@ -151,13 +163,16 @@ function loadGroupMembers(db: Database): Map<string, string[]> {
         db,
         'SELECT conversation_id, CAST(user_id AS TEXT) AS user_id FROM dm_group_participant WHERE is_current_member = 1'
     )
+
     for (const row of rows) {
         const chatId = String(row.conversation_id)
+
         members.set(chatId, [
             ...(members.get(chatId) ?? []),
             String(row.user_id),
         ])
     }
+
     return members
 }
 
@@ -168,6 +183,7 @@ function loadMessages(
     getUser: GetUser
 ): ChatMessage[] {
     const reactions = loadReactions(db, chatId, getUser)
+
     return queryAll(
         db,
         `SELECT entry_id, sequence_number, timestamp, entry_type, CAST(sender_id AS TEXT) AS sender_id,
@@ -200,14 +216,17 @@ function loadReactions(
          FROM dm_reaction WHERE conv_id = ? AND deleted = 0`,
         [chatId]
     )
+
     for (const row of rows) {
         const seq = Number(row.seq)
         const reaction = {
             by: getUser(String(row.user_id)).name,
             emoji: String(row.emoji),
         }
+
         reactions.set(seq, [...(reactions.get(seq) ?? []), reaction])
     }
+
     return reactions
 }
 
@@ -216,11 +235,13 @@ function loadUsers(db: Database): Map<string, ChatUser> {
         db,
         'SELECT CAST(id AS TEXT) AS id, screen_name, nickname, contents FROM dm_user'
     )
+
     return new Map(
         rows.map(row => {
             const id = String(row.id)
             const profile = readBlob(row.contents ?? null, storedProfile, {})
             const handle = String(row.screen_name || id)
+
             return [
                 id,
                 {
@@ -239,7 +260,10 @@ function readBlob<T>(
     schema: z.ZodMiniType<T>,
     fallback: T
 ): T {
-    if (!(contents instanceof Uint8Array)) return fallback
+    if (!(contents instanceof Uint8Array)) {
+        return fallback
+    }
+
     try {
         return schema.safeParse(decode(contents)).data ?? fallback
     } catch {

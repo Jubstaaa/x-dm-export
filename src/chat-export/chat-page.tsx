@@ -86,18 +86,26 @@ export function ChatPage({
 
 function groupByDay(messages: ChatMessage[]) {
     const days: { day: string; messages: ChatMessage[] }[] = []
+
     for (const message of messages) {
         const day = formatDay(message.sentAt)
         const current = days.at(-1)
-        if (current?.day === day) current.messages.push(message)
-        else days.push({ day, messages: [message] })
+
+        if (current?.day === day) {
+            current.messages.push(message)
+        } else {
+            days.push({ day, messages: [message] })
+        }
     }
+
     return days
 }
 
 function MediaView({ media }: { media: ChatMediaRef }) {
-    if (media.mime.startsWith('video/'))
+    if (media.mime.startsWith('video/')) {
         return <video controls preload="metadata" src={media.path} />
+    }
+
     return <img alt="" src={media.path} />
 }
 
@@ -111,6 +119,7 @@ function MessageView({
     if (message.type !== 'message') {
         return <div className="info">{message.text ?? message.type}</div>
     }
+
     return (
         <div className={`msg ${message.isOwn ? 'own' : 'other'}`}>
             <div className="bubble">
@@ -123,9 +132,9 @@ function MessageView({
                 )}
                 {message.links.map((link, index) => (
                     <a
+                        key={`${index}-${link.url}`}
                         className="link"
                         href={link.url}
-                        key={`${index}-${link.url}`}
                         rel="noreferrer"
                         target="_blank">
                         {link.title && <strong>{link.title}</strong>}

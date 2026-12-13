@@ -53,6 +53,7 @@ describe('Popup accessibility', () => {
     it('puts the chat list in a main landmark with a labelled search box', async () => {
         render(<Popup />)
         const main = await screen.findByRole('main')
+
         expect(
             within(main).getByRole('textbox', { name: 'Search chats' })
         ).toBeTruthy()

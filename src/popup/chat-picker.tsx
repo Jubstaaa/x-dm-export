@@ -48,11 +48,11 @@ export function ChatPicker({
                     <Input
                         aria-label="Search chats"
                         className="bg-secondary focus-visible:border-primary focus-visible:bg-background h-10 rounded-full border-transparent pl-10"
+                        placeholder="Search chats"
+                        value={query}
                         onChange={event => {
                             onQueryChange(event.target.value)
                         }}
-                        placeholder="Search chats"
-                        value={query}
                     />
                 </div>
                 <div className="text-muted-foreground flex items-center justify-between px-1 text-[13px]">
@@ -74,11 +74,11 @@ export function ChatPicker({
             <ScrollArea className="h-[340px] border-y">
                 {filteredChats.map(chat => (
                     <ChatRow
+                        key={chat.id}
                         chat={chat}
                         isSelected={selectedIds.has(chat.id)}
-                        key={chat.id}
-                        onToggle={onToggleChat}
                         ownerId={ownerId}
+                        onToggle={onToggleChat}
                     />
                 ))}
                 {!filteredChats.length && (
@@ -91,9 +91,9 @@ export function ChatPicker({
             <ExportFooter
                 exportState={exportState}
                 includeMedia={includeMedia}
+                selectedCount={selectedIds.size}
                 onExport={onExport}
                 onIncludeMediaChange={onIncludeMediaChange}
-                selectedCount={selectedIds.size}
             />
         </>
     )

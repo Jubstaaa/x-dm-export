@@ -77,6 +77,7 @@ async function openFixture(data: FixtureData = fixture) {
 describe('openChatDatabase', () => {
     it('resolves the owner from dm_user', async () => {
         const db = await openFixture()
+
         expect(db.owner).toEqual({
             avatarUrl: 'https://pbs.twimg.com/o_bigger.jpg',
             handle: 'owner',
@@ -89,6 +90,7 @@ describe('openChatDatabase', () => {
     it('lists chats newest first with counts and time range', async () => {
         const db = await openFixture()
         const chats = db.listChats()
+
         expect(chats.map(chat => chat.id)).toEqual([GROUP, DIRECT, SELF])
         expect(chats[1]).toMatchObject({
             firstAt: 1_000,
@@ -102,6 +104,7 @@ describe('openChatDatabase', () => {
     it('names a direct chat after the other participant', async () => {
         const db = await openFixture()
         const direct = db.listChats().find(chat => chat.id === DIRECT)
+
         expect(direct?.name).toBe('Alice')
         expect(direct?.participants.map(user => user.id)).toEqual([
             OWNER,
@@ -113,6 +116,7 @@ describe('openChatDatabase', () => {
     it('uses the custom title and current members for a group', async () => {
         const db = await openFixture()
         const group = db.listChats().find(chat => chat.id === GROUP)
+
         expect(group?.name).toBe('Weekend plans')
         expect(group?.isGroup).toBe(true)
         expect(group?.participants.map(user => user.id)).toEqual([
@@ -126,6 +130,7 @@ describe('openChatDatabase', () => {
     it('names a self chat after the owner handle', async () => {
         const db = await openFixture()
         const self = db.listChats().find(chat => chat.id === SELF)
+
         expect(self?.name).toBe('@owner')
         db.close()
     })
@@ -133,6 +138,7 @@ describe('openChatDatabase', () => {
     it('prefers the nickname and survives an undecodable profile blob', async () => {
         const db = await openFixture()
         const group = db.listChats().find(chat => chat.id === GROUP)
+
         expect(group?.participants.find(user => user.id === BOB)).toEqual({
             avatarUrl: null,
             handle: 'bob',
@@ -156,6 +162,7 @@ describe('openChatDatabase', () => {
             users: [],
         })
         const [chat] = db.listChats()
+
         expect(chat?.name).toBe('777')
         expect(db.owner.handle).toBe(OWNER)
         db.close()
@@ -164,6 +171,7 @@ describe('openChatDatabase', () => {
     it('returns messages in time then sequence order with reactions', async () => {
         const db = await openFixture()
         const messages = db.getMessages(DIRECT)
+
         expect(messages.map(message => message.id)).toEqual(['m1', 'm2', 'm3'])
         expect(messages[0]?.reactions).toEqual([
             { by: 'Owner Name', emoji: '❤️' },
@@ -237,6 +245,7 @@ describe('openChatDatabase', () => {
             users: [],
         })
         const [shared, broken] = db.getMessages(LINKS)
+
         expect(shared?.links).toEqual([
             { title: null, url: 'https://x.com/alice/status/1' },
             { title: 'Example', url: 'https://example.com/a' },
@@ -247,6 +256,7 @@ describe('openChatDatabase', () => {
 
     it('counts the requested messages the database lacks', async () => {
         const db = await openFixture()
+
         expect(db.countMissingMessages([])).toBe(0)
         expect(db.countMissingMessages(['m1', 'm2', 'm1'])).toBe(0)
         expect(db.countMissingMessages(['m1', 'missing', 'gone'])).toBe(2)
@@ -269,6 +279,7 @@ describe('openChatDatabase', () => {
             ],
         })
         const users = db.listChats().flatMap(chat => chat.participants)
+
         expect(users.find(user => user.id === '1')?.avatarUrl).toBeNull()
         expect(users.find(user => user.id === '2')?.avatarUrl).toBeNull()
         db.close()
