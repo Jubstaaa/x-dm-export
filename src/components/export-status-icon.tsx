@@ -23,5 +23,6 @@ export function ExportStatusIcon({
     ...props
 }: ComponentProps<'svg'> & { status: ExportStatus }) {
     const Icon = STATUS_ICONS[status]
+
     return <Icon color={STATUS_COLORS[status]} {...props} />
 }

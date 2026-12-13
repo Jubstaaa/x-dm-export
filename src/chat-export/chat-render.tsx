@@ -61,15 +61,29 @@ export function renderChatText(
     media: MediaByMessage
 ): string {
     const lines: string[] = []
+
     for (const message of messages) {
-        if (message.type !== 'message') continue
+        if (message.type !== 'message') {
+            continue
+        }
+
         const prefix = `[${textTimestamp.format(message.sentAt)}] ${message.sender.name}:`
         const attachment = media.get(message.id)
-        if (attachment) lines.push(`${prefix} <attached: ${attachment.path}>`)
-        else if (isMediaMissing(message))
+
+        if (attachment) {
+            lines.push(`${prefix} <attached: ${attachment.path}>`)
+        } else if (isMediaMissing(message)) {
             lines.push(`${prefix} ${MEDIA_OMITTED_LABEL}`)
-        for (const link of message.links) lines.push(`${prefix} ${link.url}`)
-        if (message.text) lines.push(`${prefix} ${message.text}`)
+        }
+
+        for (const link of message.links) {
+            lines.push(`${prefix} ${link.url}`)
+        }
+
+        if (message.text) {
+            lines.push(`${prefix} ${message.text}`)
+        }
     }
+
     return `${lines.join('\n')}\n`
 }

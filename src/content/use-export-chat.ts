@@ -22,15 +22,22 @@ export function useExportChat(onStart: () => void) {
     const exportChat = useCallback(
         async (includeMedia: boolean) => {
             const chatId = getCurrentChatId()
+
             onStart()
-            if (!chatId) return
+
+            if (!chatId) {
+                return
+            }
+
             clearTimeout(resetTimer.current)
             setNotice(null)
             setStatus('exporting')
             let next: ExportNotice
+
             try {
                 const { exportChats } =
                     await import('@/chat-export/chat-archive')
+
                 next = resultNotice(
                     await exportChats([chatId], includeMedia, {
                         requiredMessageIds: getVisibleMessageIds(),
@@ -39,6 +46,7 @@ export function useExportChat(onStart: () => void) {
             } catch (error) {
                 next = { text: getErrorMessage(error), tone: 'error' }
             }
+
             setNotice(next)
             setStatus(next.tone)
             resetTimer.current = setTimeout(() => {
@@ -66,15 +74,18 @@ function resultNotice({
     fileName,
     missingMessages,
 }: ExportResult): ExportNotice {
-    if (!missingMessages)
+    if (!missingMessages) {
         return {
             text: `Downloaded ${fileName}. ${DOWNLOADS_HINT}`,
             tone: 'done',
         }
+    }
+
     const [count, verb, pronoun] =
         missingMessages === 1
             ? ['1 message', "wasn't", 'it']
             : [`${missingMessages} messages`, "weren't", 'them']
+
     return {
         text: `Downloaded ${fileName}, but ${count} on screen ${verb} saved by X yet. Wait a minute and export again to include ${pronoun}.`,
         tone: 'warning',

@@ -51,6 +51,7 @@ function renderHeader(root: ShadowRoot) {
     const actions = document.createElement('div')
     const moreWrapper = document.createElement('div')
     const moreButton = document.createElement('button')
+
     moreButton.dataset.testid = 'dm-conversation-more-button'
     moreWrapper.append(moreButton)
     actions.append(moreWrapper)
@@ -62,9 +63,11 @@ describe('watchChatHeader', () => {
         visit('/i/chat/100-200')
         const main = document.createElement('main')
         const host = document.createElement('div')
+
         main.append(host)
         const root = host.attachShadow({ mode: 'open' })
         const onHeaderButton = vi.fn()
+
         watchChatHeader(onHeaderButton)
 
         document.body.append(main)

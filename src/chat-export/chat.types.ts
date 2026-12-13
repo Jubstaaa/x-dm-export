@@ -5,8 +5,8 @@ export interface ChatArchive {
 
 export interface ChatDatabase {
     close: () => void
-    getMessages: (chatId: string) => ChatMessage[]
     countMissingMessages: (messageIds: string[]) => number
+    getMessages: (chatId: string) => ChatMessage[]
     listChats: () => ChatSummary[]
     owner: ChatUser
 }

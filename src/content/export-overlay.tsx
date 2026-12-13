@@ -13,8 +13,8 @@ export function mountExportMenu(anchor: HTMLButtonElement): void {
     overlay.container.className = isDarkPage() ? 'dark' : ''
     overlay.root.render(
         <ExportMenu
-            anchor={anchor}
             key={mountCount}
+            anchor={anchor}
             portalContainer={overlay.container}
         />
     )
@@ -25,17 +25,25 @@ function createOverlay() {
     const host = document.createElement('x-dm-export')
     const shadow = host.attachShadow({ mode: 'open' })
     const style = document.createElement('style')
+
     style.textContent = styles
     const container = document.createElement('div')
+
     shadow.append(style, container)
     document.body.append(host)
+
     return { container, root: createRoot(container) }
 }
 
 function registerPropertyRules(): void {
     const rules = styles.match(/@property[^{]+\{[^}]*\}/g)
-    if (!rules) return
+
+    if (!rules) {
+        return
+    }
+
     const style = document.createElement('style')
+
     style.textContent = rules.join('\n')
     document.head.append(style)
 }

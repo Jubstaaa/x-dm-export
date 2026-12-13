@@ -50,6 +50,7 @@ export async function buildChatDatabaseBytes(
 ): Promise<Uint8Array> {
     const SQL = await initSqlJs({ locateFile: () => chrome.runtime.getURL('') })
     const db = new SQL.Database()
+
     db.exec(SCHEMA)
     insertUsers(db, data.users)
     insertMembers(db, data.members)
@@ -57,12 +58,17 @@ export async function buildChatDatabaseBytes(
     insertEntries(db, data.entries)
     insertReactions(db, data.reactions)
     const bytes = db.export()
+
     db.close()
+
     return bytes
 }
 
 function encodeContents(contents: unknown): null | Uint8Array {
-    if (contents === undefined) return null
+    if (contents === undefined) {
+        return null
+    }
+
     return contents instanceof Uint8Array ? contents : encode(contents)
 }
 

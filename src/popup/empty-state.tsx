@@ -9,6 +9,7 @@ export interface EmptyStateProps {
 
 export function EmptyState({ config, onAction }: EmptyStateProps) {
     const { actionLabel, icon: Icon, text } = config
+
     return (
         <div className="flex flex-col items-center gap-3 px-8 py-14 text-center">
             <Icon className="text-muted-foreground size-6" />

@@ -18,13 +18,16 @@ afterEach(() => {
 function stubBackups(names: string[], cookie: string) {
     vi.stubGlobal('document', { cookie })
     const backups = {
-        entries: async function* () {
-            for (const name of names) yield [name, { kind: 'file' }]
+        async *entries() {
+            for (const name of names) {
+                yield [name, { kind: 'file' }]
+            }
         },
         getFileHandle: async (name: string) => ({
             getFile: async () => new File([], name),
         }),
     }
+
     stubStorageRoot(async () => backups)
 }
 
@@ -32,6 +35,7 @@ describe('findChatDatabaseFile', () => {
     it('opens the database of the signed-in account', async () => {
         stubBackups(['chat_1.db', 'chat_2.db'], 'lang=en; twid=u%3D2; ct0=x')
         const { file, ownerId } = await findChatDatabaseFile()
+
         expect(ownerId).toBe('2')
         expect(file.name).toBe('chat_2.db')
     })

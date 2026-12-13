@@ -22,7 +22,11 @@ function contrast(foreground: string, background: string): number {
 
 function scope(css: string, selector: string): Tokens {
     const tokens = tokensBySelector(css).get(selector)
-    if (!tokens) throw new Error(`No ${selector} rule`)
+
+    if (!tokens) {
+        throw new Error(`No ${selector} rule`)
+    }
+
     return tokens
 }
 
@@ -35,23 +39,30 @@ function tint(color: string, background: string, amount: number): string {
 
 function token(tokens: Tokens, name: string): string {
     const value = tokens[name]
-    if (value === undefined) throw new Error(`No --${name} token`)
+
+    if (value === undefined) {
+        throw new Error(`No --${name} token`)
+    }
+
     return value
 }
 
 function tokensBySelector(css: string): Map<string, Tokens> {
     const scopes = new Map<string, Tokens>()
+
     postcss.parse(css).walkRules(rule => {
         const key =
             rule.parent?.type === 'atrule'
                 ? `@media ${(rule.parent as postcss.AtRule).params} ${rule.selectors.join(',')}`
                 : rule.selectors.join(',')
         const tokens = scopes.get(key) ?? {}
+
         rule.walkDecls(/^--/, decl => {
             tokens[decl.prop.slice(2)] = decl.value
         })
         scopes.set(key, tokens)
     })
+
     return scopes
 }
 

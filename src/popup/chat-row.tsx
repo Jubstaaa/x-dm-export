@@ -37,6 +37,7 @@ function Avatar({
             </div>
         )
     }
+
     return (
         <img
             alt=""
@@ -48,12 +49,18 @@ function Avatar({
 
 function formatLastActivity(timestamp: number): string {
     const days = Math.round((timestamp - Date.now()) / 86_400_000)
-    if (days === 0)
+
+    if (days === 0) {
         return new Date(timestamp).toLocaleTimeString([], {
             hour: '2-digit',
             minute: '2-digit',
         })
-    if (days > -7) return relativeTime.format(days, 'day')
+    }
+
+    if (days > -7) {
+        return relativeTime.format(days, 'day')
+    }
+
     return new Date(timestamp).toLocaleDateString([], {
         day: 'numeric',
         month: 'short',
