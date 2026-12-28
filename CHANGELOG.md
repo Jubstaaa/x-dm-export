@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/Jubstaaa/x-dm-export/compare/v0.3.0...v0.3.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* export every attachment of a message ([#146](https://github.com/Jubstaaa/x-dm-export/issues/146)) ([996a77a](https://github.com/Jubstaaa/x-dm-export/commit/996a77ab8db38a234400dfdcc2d120135a533ca8))
+
 ## [0.3.0](https://github.com/Jubstaaa/x-dm-export/compare/v0.2.1...v0.3.0) (2026-12-13)
 
 
