@@ -146,6 +146,27 @@ describe('buildArchive', () => {
         db.close()
     })
 
+    it('keeps every attachment of a message under its own name', async () => {
+        const jpeg = [0xff, 0xd8, 0xff, 0xe0]
+
+        vi.mocked(listChatMediaFiles).mockResolvedValue([
+            { file: file(jpeg), messageId: 'm1' },
+            { file: file(jpeg), messageId: 'm1' },
+        ])
+        const db = await openFixture()
+        const files = await unzip(
+            (await buildArchive(db, ['100:200'], true)).archive
+        )
+
+        expect(Object.keys(files)).toEqual(
+            expect.arrayContaining(['media/m1.jpg', 'media/m1-2.jpg'])
+        )
+        expect(strFromU8(files['_chat.txt'] ?? new Uint8Array())).toContain(
+            '<attached: media/m1-2.jpg>'
+        )
+        db.close()
+    })
+
     it('transliterates non-Latin chat names instead of dropping them', async () => {
         const db = await openFixture()
         const { name } = await buildArchive(db, ['100:400'], false)

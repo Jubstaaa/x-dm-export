@@ -83,8 +83,8 @@ const shared = message({
     text: null,
 })
 
-const media = new Map<string, ChatMediaRef>([
-    ['m2', { mime: 'image/jpeg', path: 'media/m2.jpg' }],
+const media = new Map<string, ChatMediaRef[]>([
+    ['m2', [{ mime: 'image/jpeg', path: 'media/m2.jpg' }]],
 ])
 
 describe('renderChatText', () => {
@@ -127,14 +127,13 @@ describe('renderChatJson', () => {
         expect(json.messages).toHaveLength(4)
         expect(json.messages[0]).toMatchObject({
             id: 'm1',
-            media: null,
+            media: [],
             reactions: [{ by: 'Owner', emoji: '❤️' }],
             sentAt: '2026-01-02T09:05:07.000Z',
         })
-        expect(json.messages[1]?.media).toEqual({
-            mime: 'image/jpeg',
-            path: 'media/m2.jpg',
-        })
+        expect(json.messages[1]?.media).toEqual([
+            { mime: 'image/jpeg', path: 'media/m2.jpg' },
+        ])
     })
 })
 
@@ -186,6 +185,31 @@ describe('renderChatHtml', () => {
         expect(doc.querySelector('.missing')).toBeNull()
     })
 
+    it('embeds every attachment of a message', () => {
+        const doc = new DOMParser().parseFromString(
+            renderChatHtml(
+                chat,
+                [message({ hasAttachment: true, id: 'a' })],
+                new Map([
+                    [
+                        'a',
+                        [
+                            { mime: 'image/jpeg', path: 'media/a.jpg' },
+                            { mime: 'video/mp4', path: 'media/a-2.mp4' },
+                        ],
+                    ],
+                ])
+            ),
+            'text/html'
+        )
+
+        expect(
+            [...doc.querySelectorAll('.bubble [src]')].map(element =>
+                element.getAttribute('src')
+            )
+        ).toEqual(['media/a.jpg', 'media/a-2.mp4'])
+    })
+
     it('escapes message text', () => {
         const hostile = renderChatHtml(
             chat,
@@ -211,10 +235,12 @@ describe('renderChatHtml', () => {
             new Map([
                 [
                     'x',
-                    {
-                        mime: 'video/mp4',
-                        path: 'media/x" autoplay onplay="alert(2)',
-                    },
+                    [
+                        {
+                            mime: 'video/mp4',
+                            path: 'media/x" autoplay onplay="alert(2)',
+                        },
+                    ],
                 ],
             ])
         )
@@ -237,8 +263,8 @@ describe('renderChatHtml', () => {
                 message({ hasAttachment: true, id: 'v' }),
             ],
             new Map([
-                ['p', { mime: 'image/jpeg', path: 'media/p.jpg' }],
-                ['v', { mime: 'video/mp4', path: 'media/v.mp4' }],
+                ['p', [{ mime: 'image/jpeg', path: 'media/p.jpg' }]],
+                ['v', [{ mime: 'video/mp4', path: 'media/v.mp4' }]],
             ])
         )
         const doc = new DOMParser().parseFromString(html, 'text/html')

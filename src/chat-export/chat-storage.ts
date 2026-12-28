@@ -1,6 +1,7 @@
 import type { ChatDatabaseFile, ChatMediaFile } from './chat.types'
 
 const CHAT_DATABASE_FILE = /^chat_(\d+)\.db$/
+const LINK_CARD_FILE = /\.(?:bin|json)$/
 const MISSING_DATABASE_MESSAGE =
     "X hasn't saved chats for the signed-in account on this device yet. Open a chat on x.com and try again."
 
@@ -57,22 +58,8 @@ export async function listChatMediaFiles(
             continue
         }
 
-        let largest: File | null = null
-
-        for await (const handle of directory.values()) {
-            if (handle.kind !== 'file') {
-                continue
-            }
-
-            const file = await handle.getFile()
-
-            if (!largest || file.size > largest.size) {
-                largest = file
-            }
-        }
-
-        if (largest) {
-            media.push({ file: largest, messageId })
+        for (const file of await listMessageAttachments(directory)) {
+            media.push({ file, messageId })
         }
     }
 
@@ -102,4 +89,24 @@ function getSignedInUserId(): null | string {
     }
 
     return /u=(\d+)/.exec(decodeURIComponent(twid))?.[1] ?? null
+}
+
+async function listMessageAttachments(
+    directory: FileSystemDirectoryHandle
+): Promise<File[]> {
+    const files: File[] = []
+
+    for await (const handle of directory.values()) {
+        if (handle.kind === 'file') {
+            files.push(await handle.getFile())
+        }
+    }
+
+    const attachments = files.filter(file => !LINK_CARD_FILE.test(file.name))
+
+    if (attachments.length) {
+        return attachments
+    }
+
+    return files.sort((a, b) => b.size - a.size).slice(0, 1)
 }
