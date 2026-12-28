@@ -1,11 +1,9 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 
-import type { ChatMediaRef, ChatMessage, ChatSummary } from './chat.types'
+import type { ChatMediaByMessage, ChatMessage, ChatSummary } from './chat.types'
 
 import { isMediaMissing } from './chat-message'
 import { ChatPage } from './chat-page'
-
-type MediaByMessage = Map<string, ChatMediaRef>
 
 const MEDIA_OMITTED_LABEL = '<Media omitted>'
 
@@ -22,7 +20,7 @@ const textTimestamp = new Intl.DateTimeFormat('en-GB', {
 export function renderChatHtml(
     chat: ChatSummary,
     messages: ChatMessage[],
-    media: MediaByMessage
+    media: ChatMediaByMessage
 ): string {
     return `<!doctype html>${renderToStaticMarkup(
         <ChatPage
@@ -37,7 +35,7 @@ export function renderChatHtml(
 export function renderChatJson(
     chat: ChatSummary,
     messages: ChatMessage[],
-    media: MediaByMessage
+    media: ChatMediaByMessage
 ): string {
     return JSON.stringify(
         {
@@ -45,7 +43,7 @@ export function renderChatJson(
             id: chat.id,
             messages: messages.map(message => ({
                 ...message,
-                media: media.get(message.id) ?? null,
+                media: media.get(message.id) ?? [],
                 sentAt: new Date(message.sentAt).toISOString(),
             })),
             name: chat.name,
@@ -58,7 +56,7 @@ export function renderChatJson(
 
 export function renderChatText(
     messages: ChatMessage[],
-    media: MediaByMessage
+    media: ChatMediaByMessage
 ): string {
     const lines: string[] = []
 
@@ -68,11 +66,13 @@ export function renderChatText(
         }
 
         const prefix = `[${textTimestamp.format(message.sentAt)}] ${message.sender.name}:`
-        const attachment = media.get(message.id)
+        const attachments = media.get(message.id) ?? []
 
-        if (attachment) {
+        for (const attachment of attachments) {
             lines.push(`${prefix} <attached: ${attachment.path}>`)
-        } else if (isMediaMissing(message)) {
+        }
+
+        if (!attachments.length && isMediaMissing(message)) {
             lines.push(`${prefix} ${MEDIA_OMITTED_LABEL}`)
         }
 

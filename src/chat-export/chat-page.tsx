@@ -1,9 +1,12 @@
-import type { ChatMediaRef, ChatMessage, ChatSummary } from './chat.types'
+import type {
+    ChatMediaByMessage,
+    ChatMediaRef,
+    ChatMessage,
+    ChatSummary,
+} from './chat.types'
 
 import CHAT_HTML_STYLE from './chat-html.css?raw'
 import { isMediaMissing } from './chat-message'
-
-type MediaByMessage = Map<string, ChatMediaRef>
 
 const MISSING_MEDIA_LABEL = 'Media not available on this device'
 
@@ -25,7 +28,7 @@ export function ChatPage({
 }: {
     chat: ChatSummary
     exportedAt: number
-    media: MediaByMessage
+    media: ChatMediaByMessage
     messages: ChatMessage[]
 }) {
     const avatar = chat.isGroup
@@ -113,7 +116,7 @@ function MessageView({
     media,
     message,
 }: {
-    media: ChatMediaRef | undefined
+    media: ChatMediaRef[] | undefined
     message: ChatMessage
 }) {
     if (message.type !== 'message') {
@@ -123,13 +126,13 @@ function MessageView({
     return (
         <div className={`msg ${message.isOwn ? 'own' : 'other'}`}>
             <div className="bubble">
-                {media ? (
-                    <MediaView media={media} />
-                ) : (
-                    isMediaMissing(message) && (
-                        <div className="missing">{MISSING_MEDIA_LABEL}</div>
-                    )
-                )}
+                {media?.length
+                    ? media.map(item => (
+                          <MediaView key={item.path} media={item} />
+                      ))
+                    : isMediaMissing(message) && (
+                          <div className="missing">{MISSING_MEDIA_LABEL}</div>
+                      )}
                 {message.links.map((link, index) => (
                     <a
                         key={`${index}-${link.url}`}

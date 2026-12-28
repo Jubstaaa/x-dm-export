@@ -7,7 +7,7 @@ import type {
     ChatArchive,
     ChatDatabase,
     ChatDatabaseFile,
-    ChatMediaRef,
+    ChatMediaByMessage,
     ChatSummary,
     ExportOptions,
     ExportProgressHandler,
@@ -118,7 +118,7 @@ async function* chatEntries({
     folder: string
     includeMedia: boolean
 }): AsyncGenerator<ZipEntry> {
-    const media = new Map<string, ChatMediaRef>()
+    const media: ChatMediaByMessage = new Map()
 
     if (includeMedia) {
         for (const { file, messageId } of await listChatMediaFiles(
@@ -127,10 +127,14 @@ async function* chatEntries({
         )) {
             const { ext, mime } =
                 (await fileTypeFromBlob(file)) ?? UNKNOWN_FILE_TYPE
-            const path = `media/${messageId}.${ext}`
+            const attachments = media.get(messageId) ?? []
+            const suffix = attachments.length
+                ? `-${attachments.length + 1}`
+                : ''
+            const path = `media/${messageId}${suffix}.${ext}`
 
             yield { input: file, name: `${folder}${path}` }
-            media.set(messageId, { mime, path })
+            media.set(messageId, [...attachments, { mime, path }])
         }
     }
 

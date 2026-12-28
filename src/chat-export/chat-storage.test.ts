@@ -62,7 +62,81 @@ describe('findChatDatabaseFile', () => {
     })
 })
 
+function directory(name: string, children: { name: string }[]) {
+    return {
+        kind: 'directory',
+        name,
+        async *entries() {
+            for (const child of children) {
+                yield [child.name, child]
+            }
+        },
+        async *values() {
+            yield* children
+        },
+    }
+}
+
+const stored = (name: string, size: number) => ({
+    getFile: async () => new File([new Uint8Array(size)], name),
+    kind: 'file',
+    name,
+})
+
+function stubMediaFolder(messages: { name: string }[]) {
+    const root: { getDirectoryHandle: () => Promise<unknown> } = {
+        ...directory('chat', messages),
+        getDirectoryHandle: async () => root,
+    }
+
+    stubStorageRoot(async () => root)
+}
+
+const listNames = async () => {
+    const media = await listChatMediaFiles('1', '1:2')
+
+    return media.map(({ file, messageId }) => `${messageId}/${file.name}`)
+}
+
 describe('listChatMediaFiles', () => {
+    it('returns every attachment of a message', async () => {
+        stubMediaFolder([
+            directory('m1', [stored('a.jpg', 2), stored('b.mp4', 9)]),
+            directory('m2', [stored('c.gif', 1)]),
+            directory('m3', []),
+        ])
+
+        await expect(listNames()).resolves.toEqual([
+            'm1/a.jpg',
+            'm1/b.mp4',
+            'm2/c.gif',
+        ])
+    })
+
+    it('keeps only the banner of a link card', async () => {
+        stubMediaFolder([
+            directory('m1', [
+                stored('icon.bin', 1),
+                stored('card.json', 3),
+                stored('banner.bin', 9),
+            ]),
+        ])
+
+        await expect(listNames()).resolves.toEqual(['m1/banner.bin'])
+    })
+
+    it('skips link card files next to real attachments', async () => {
+        stubMediaFolder([
+            directory('m1', [
+                stored('banner.bin', 9),
+                stored('card.json', 3),
+                stored('a.jpg', 2),
+            ]),
+        ])
+
+        await expect(listNames()).resolves.toEqual(['m1/a.jpg'])
+    })
+
     it('returns no media when X has no media folder for the chat', async () => {
         stubStorageRoot(() =>
             Promise.reject(new DOMException('missing', 'NotFoundError'))

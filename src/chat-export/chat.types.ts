@@ -21,6 +21,8 @@ export interface ChatLink {
     url: string
 }
 
+export type ChatMediaByMessage = Map<string, ChatMediaRef[]>
+
 export interface ChatMediaFile {
     file: File
     messageId: string
